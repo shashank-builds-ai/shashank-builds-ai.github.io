@@ -1,5 +1,6 @@
 """The built page: links resolve, ids are unique, the browser code agrees with Python."""
 
+import inspect
 import json
 import re
 import shutil
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import build
+from portfolio import tokens
 from portfolio.content import GITHUB, JOBS, LINKEDIN, PROJECTS, SKILLS
 from portfolio.markup import h
 
@@ -103,6 +105,17 @@ def test_neighbouring_projects_never_show_the_same_picture(html):
             assert view(one) != view(two), f"{one} and {two} look the same"
     stills = [(ROOT / "web" / "img" / f"{beat}.jpg").read_bytes() for beat, _ in beats]
     assert len(set(stills)) == len(beats)
+
+
+def test_a_menu_jump_and_a_scroll_turn_the_page_the_same_way():
+    show = (ROOT / "web" / "js" / "show.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "css" / "site.css").read_text(encoding="utf-8")
+    pull, soft, drop, dim = (float(re.search(rf"\b{name} = ([\d.]+)", show)[1]) for name in ("PULL", "SOFT", "DROP", "DIM"))
+    assert [inspect.signature(tokens.turn).parameters[k].default for k in ("pull", "soft")] == [pull, soft]
+    for name, way in (("page-drop", "to"), ("page-rise", "from")):
+        assert f"@keyframes {name}{{{way}{{translate:0 -{drop:.0%};opacity:{1 - dim:.2g}".replace("0.", ".") in css, name
+    points = [float(x) for x in re.findall(r"[\d.]+", tokens.turn())]
+    assert points[0] == 0 and points[-1] == 1 and points == sorted(points)      # it never goes past the end, or back
 
 
 def test_every_scene_is_built_somewhere_and_the_cube_and_cover_have_a_still(html):

@@ -28,9 +28,9 @@ def hero() -> Markup:
         "hello", "laptop",
         h.div(h.h1(h.span(first), " ", h.span(last), cls="display", data_read="1"), h.p(BIO, cls="bio", data_read="1"), cls="hello"),
         h.div(button("See the work", "#walmart", kind="main"), button("Check my fit for a role", "#agent"), cls="row after"),
-        h.p(h.span("Scroll, and the letters let go.", cls="fine-pointer"), h.span("Scroll, and the letters let go.", cls="coarse-pointer"), cls="hint after"),
+        h.p("Or just scroll", cls="hint after"),
         h.button("Open the laptop", type_="button", id="open", cls="opener"),
-        kind="intro", long=2.7))])
+        kind="intro", long=.3))])
 
 
 def walmart() -> Markup:

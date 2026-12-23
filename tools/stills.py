@@ -22,7 +22,7 @@ PAGE = (HERE / "dist" / "index.html").as_uri() + "?scale=1"
 AT = {"walmart-start": .45, "walmart-rollout": .55, "walmart-secure": .75, "google-flume": .55}
 WORDS_OFF = "main,.bar,.beat,.beat *{visibility:hidden!important}.beat::before{display:none!important}"
 LAPTOP = """t => { const E = Engine, L = E.scenes.laptop; if (!L.ready) L.build(); L.wind(t * L.length, '#top .hello'); for (let i = 0; i < 40; i++) L.update(1 / 60, E.time += 1 / 60);
-    E.draw(L, null, 0, null, L.look); if (L.over) { const g = E.gl; g.setRenderTarget(null); g.autoClear = false; g.render(L.over, L.camera); g.autoClear = true; } E.gl.getContext().finish(); }"""
+    E.draw(L, null, 0, L.look); if (L.over) { const g = E.gl; g.setRenderTarget(null); g.autoClear = false; g.render(L.over, L.camera); g.autoClear = true; } E.gl.getContext().finish(); }"""
 
 
 async def main(chrome: str, only: list[str]) -> None:
@@ -49,7 +49,7 @@ async def main(chrome: str, only: list[str]) -> None:
             await page.evaluate(LAPTOP, .6)
             await save(page, "cover", (1200, 630), 90)
         page = await open_page(2560, 1440, 1)
-        await page.evaluate("Engine.scenes.laptop.jump()")
+        await page.evaluate("Show.begin()")
         projects = await page.evaluate("Show.beats.filter(b => b.job).map(b => b.id)")
         for beat in [*projects, "about-start"]:
             if only and beat not in only:

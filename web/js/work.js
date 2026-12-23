@@ -31,7 +31,7 @@
 
   (function plan() {
     const S = sc.plan; if (!S || !$('rebuild')) return; press('rebuild', () => S.rebuild()); $('sorted').addEventListener('change', e => { S.sorted = e.target.checked; S.rebuild(); }); S.onstart = () => say('plan-note', 'The same 48 rows arrive, in a new order every time.'); S.onbuild = (print, same) => say('plan-note', same ? `Fingerprint ${print}, the same as last time.` : `Fingerprint ${print}. It changed, though the data did not.`); S.onretire = (id, gone) => say('plan-note', gone ? `${id} is retired. Its row stays, marked as deleted.` : `${id} is back.`);
-    let first = true; on('walmart-plan', { enter() { if (first && !reduced) { first = false; setTimeout(() => S.rebuild(), 700); } }, move(e) { S.hover = S.under(e.clientX, e.clientY); cursor(S.hover >= 0 ? 'pointer' : ''); }, leave() { S.hover = -1; cursor(''); }, click(e) { const i = S.under(e.clientX, e.clientY); if (i >= 0) S.retire(i); } });
+    let first = true; on('walmart-plan', { enter() { if (first && !reduced) { first = false; setTimeout(() => S.rebuild(), 1500); } }, move(e) { S.hover = S.under(e.clientX, e.clientY); cursor(S.hover >= 0 ? 'pointer' : ''); }, leave() { S.hover = -1; cursor(''); }, click(e) { const i = S.under(e.clientX, e.clientY); if (i >= 0) S.retire(i); } });
   })();
 
   (function secure() {
@@ -50,7 +50,7 @@
     const view = v => () => { S.view = v; S.biasTo = v === 'near' ? ($('offset') && $('offset').checked ? 0 : 2.4) : 0; if (v === 'near') shift(0); if (S.ready) S.reset(); };
     on('google-start', { enter: view('title') });
     on('google-lane', { enter() { view('lane')(); cursor('grab'); demo = 0; }, frame(p, dt) { if (mine || reduced) return; demo += dt; const goal = demo % 15 < 2.4 ? 0 : demo % 15 < 10.5 ? 2.6 : 0; if (goal !== S.target) shift(goal); }, down() { grab = S.target; cursor('grabbing'); }, drag(e, dx) { mine = true; shift(grab + dx / innerWidth * 26); }, up() { cursor('grab'); } });
-    on('google-read', { enter() { view('map')(); if (!mine) shift(2.6); read(); } });
+    on('google-read', { enter() { view('map')(); if (!mine) S.target = 2.6; read(); } });
     on('google-offsets', { enter: view('near') }); const fix = $('offset'); if (fix) fix.addEventListener('change', () => { S.biasTo = fix.checked ? 0 : 2.4; S.report(); say('offset-note', fix.checked ? 'Corrected. The fixes fall back into their lanes before anything is snapped.' : 'Uncorrected. Every fix lands 2.4 m to the right of where the car really was.'); });
   })();
 
