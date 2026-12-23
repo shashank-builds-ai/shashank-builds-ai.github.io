@@ -83,16 +83,17 @@
    * Crossing the line between two pages turns one, however fast you scroll. The next page slides up over the last, which
    * drops back and dims; scroll the other way and it slides off again. While they move, both are pictures: the last frame of
    * one and the first of the other. Moving two pictures costs next to nothing, so it stays smooth, and two pages can share a
-   * scene. Once the new page has landed, its scene starts to move, gently, from that same picture. A spring does the sliding:
-   * it can turn back half-way without a jolt, and a slow frame makes the turn a little longer, never jumpy.
+   * scene. Once the new page has landed, its scene starts to move, gently, from that same picture. A spring does the sliding,
+   * and it takes a quarter of a second to reach its full strength, so a page never starts with a jerk. It can turn back
+   * half-way without a jolt, and a slow frame makes the turn a little longer, never jumpy.
    */
-  const PULL = 7.6, HURRY = 2.2, DROP = .26, DIM = .62, BEND = 26;           // the spring; how much stiffer it is when you are already further on; how far the lower page drops, dims, and how round the upper one's corners are
-  const cut = Show.cut = { on: false, from: null, to: null, way: 1, x: 0, v: 0, across: false, kept: null, soft: 0, drawn: false };
+  const PULL = 9, SOFT = .25, HURRY = 2.2, DROP = .26, DIM = .62, BEND = 26;           // the spring; its strength at the start, and the seconds until it has all of it; how much stiffer it is when you are already further on; how far the lower page drops, dims, and how round the upper one's corners are
+  const cut = Show.cut = { on: false, from: null, to: null, way: 1, x: 0, v: 0, age: 0, across: false, kept: null, soft: 0, drawn: false };
   const pages = b => !!b && (b.job || b.act.id === 'top'), scene = b => b.act.id === 'top' ? null : ready(b.scene), snap = v => Math.round(v * E.ratio) / E.ratio;
   const enter = b => { if (stage === b) return; if (stage) hook(stage, 'leave'); stage = b; lit(); hook(b, 'enter'); const S = b.job && scenes[b.scene]; if (S && S.ready && S.still) S.still(); };
   const lit = () => Show.acts.forEach(a => a.node.classList.toggle('now', a === stage.act || cut.on && a === cut.from.act));      // only the act on show has its marks at the edge
   function change(from, to) {
-    if (cut.kept !== from) E.keep(scene(from)); const ahead = Show.beats.indexOf(to) > Show.beats.indexOf(from); Object.assign(cut, { on: true, from, to, way: ahead ? 1 : -1, x: 0, v: 0, across: from.act !== to.act, kept: from, soft: 0, drawn: false }); scene(to); enter(to); captions(scrollY);
+    if (cut.kept !== from) E.keep(scene(from)); const ahead = Show.beats.indexOf(to) > Show.beats.indexOf(from); Object.assign(cut, { on: true, from, to, way: ahead ? 1 : -1, x: 0, v: 0, age: 0, across: from.act !== to.act, kept: from, soft: 0, drawn: false }); scene(to); enter(to); captions(scrollY);
   }
   /* the words lie on their page: they move by the same pixels as the picture under them */
   const layer = b => cut.across ? b.act.stick : b.node, flatten = n => { n.style.transform = n.style.clipPath = n.style.opacity = ''; n.lift = 0; };
@@ -102,7 +103,7 @@
     if (home) enter(from); lit(); captions(scrollY); tidy(); if (Show.aim && Show.aim.beat === stage) stage.node.focus({ preventScroll: true });
   }
   function turn(dt) {
-    const home = Show.now === cut.from, step = Math.min(Show.gap || dt, 1 / 30), pull = PULL * (home || Show.now === cut.to ? 1 : HURRY), goal = home ? -.004 : 1.004;
+    const home = Show.now === cut.from, step = Math.min(Show.gap || dt, 1 / 30), pull = PULL * lerp(SOFT, 1, Math.min(1, (cut.age += step) / SOFT)) * (home || Show.now === cut.to ? 1 : HURRY), goal = home ? -.004 : 1.004;
     const d = cut.x - goal, n = (cut.v + pull * d) * step, ease = Math.exp(-pull * step); cut.x = clamp(goal + (d + n) * ease); cut.v = (cut.v - pull * n) * ease; if (home ? cut.x <= 0 : cut.x >= 1) { settle(home); return false; }
     const S = scene(cut.to), ahead = cut.way > 0, x = ahead ? cut.x : 1 - cut.x, edge = snap((1 - x) * E.H), drop = snap(DROP * x * E.H), light = 1 - DIM * x, [high, low] = ahead ? [cut.to, cut.from] : [cut.from, cut.to];      // x: how much of the lower page is covered
     if (!cut.drawn) { if (S) { hook(stage, 'frame', clamp((scrollY - stage.from) / (stage.to - stage.from)), dt); S.update(dt, E.time); E.draw(S, null, 0, S.look, 'next'); } else E.black('next'); cut.drawn = !E.skip; }
