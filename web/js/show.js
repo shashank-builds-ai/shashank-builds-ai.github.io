@@ -9,7 +9,7 @@
   const { $, el, clamp, lerp, smooth } = Kit, E = window.Engine, root = document.documentElement, scenes = E.scenes;
   const Show = window.Show = { on: false, beats: [], acts: [], now: null, hooks: {}, paused: false };
   const EDGE = .26;                                                          // half a fade, in screens of scrolling
-  let vh = 1, last = 0, running = false, built = null, opened = false, stage = null, hidden = false, flow = 1;
+  let vh = 1, last = 0, running = false, built = null, opened = false, stage = null, hidden = false, flow = 1, met = false, leap = null;
 
   /* ---------- the timeline ---------- */
   document.querySelectorAll('.act').forEach(node => {
@@ -39,7 +39,7 @@
   const quiet = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 180);
   async function prepare() {
     for (const name of order) {
-      await new Promise(quiet); while (Show.paused || document.hidden || cut.on || scenes.laptop.state === 'opening' || Show.speed > 2.5) await new Promise(r => setTimeout(r, 160));
+      await new Promise(quiet); while (Show.paused || document.hidden || cut.on || leap || scenes.laptop.state === 'opening' || Show.speed > 2.5) await new Promise(r => setTimeout(r, 160));
       if (window.SMALL && Show.beats.findIndex(b => b.scene === name) > Show.beats.indexOf(Show.now) + 4) { await new Promise(r => { const wait = () => Show.beats.findIndex(b => b.scene === name) > Show.beats.indexOf(Show.now) + 4 ? setTimeout(wait, 500) : r(); wait(); }); }
       const S = ready(name); if (!S.live) { if (S.update && name !== 'laptop') S.update(0, E.time); await E.warm(S); built = null; }
     }
@@ -59,7 +59,7 @@
     open(); if (E.reduced) return y; scrollTo({ top: 0, behavior: 'instant' }); return 0;
   }
   function intro(dt) {
-    const L = ready('laptop'); L.unwind(); L.onarrive = arrive; if (L.state === 'open' && opened) { blank(); return; }
+    const L = ready('laptop'); L.unwind(); L.onarrive = arrive; if (L.state === 'open' && opened) { blank(); if (!met && performance.now() > rest + 1300) { const S = scenes[Show.beats[1].scene]; if (S.live && !E.skip) { met = true; E.meet(S); } } return; }
     L.update(L.state === 'opening' ? Math.min(Show.gap || dt, .2) : dt, E.time); E.draw(L, null, 0, L.look); words(L);
   }
   /* what the laptop's screen says goes over the finished picture */
@@ -117,7 +117,7 @@
   function play(dt) {
     const y = opened && performance.now() > rest ? scrollY : hold(scrollY), { beat, p, at, covered } = locate(y); Show.speed = lerp(Show.speed || 0, Math.abs(y - (Show.y ?? y)) / vh / Math.max(Show.gap || dt, .004), .2); Show.y = y;
     if (beat !== Show.now) { Show.now = beat; marks(beat); tidy(); dispatchEvent(new CustomEvent('beat', { detail: beat })); }
-    const turns = !covered && !hidden && !E.reduced && pages(stage) && pages(beat); hidden = covered;
+    const turns = !covered && !hidden && !E.reduced && pages(stage) && pages(beat); hidden = covered || !beat.act.joined && y > beat.act.end + vh * .02;      // hidden: another part of the site has begun to come over the film
     if (cut.on && !(turns && pages(cut.from) && pages(cut.to))) settle(); if (!cut.on && stage !== beat) { if (turns) change(stage, beat); else enter(beat); }
     captions(y); if (beat.bar) beat.bar.style.setProperty('--p', p.toFixed(3)); root.classList.toggle('past', beat.act.id !== 'top' && !(cut.on && cut.from.act.id === 'top')); if (covered) return false;
     if (cut.on) { if (!turn(dt) && stage !== beat) { change(stage, beat); turn(0); } if (cut.on) return true; }
@@ -143,7 +143,7 @@
   /* no film: the same words over stills, from wherever the visitor is */
   function flat() { const b = Show.now; settle(); stop(); Show.on = false; root.classList.remove('film', 'opening', 'past'); root.classList.add('nofilm'); arrive(); Show.beats.forEach(q => { q.node.inert = false; q.node.style.opacity = ''; }); dispatchEvent(new Event('nofilm')); if (b && b.act.id !== 'top') b.node.scrollIntoView(); }
   function tick(ms) {
-    if (!running) return; const gap = clamp((ms - last) / 1000, .004, 1), dt = Math.min(gap, 1 / 20); last = ms; Show.gap = gap; if (!Show.paused) { const drew = play(pass(dt)); if (drew) { keepUp(gap); if (Show.on && !root.classList.contains('film')) { root.classList.add('film'); dispatchEvent(new Event('film')); } } } requestAnimationFrame(tick);
+    if (!running) return; const gap = clamp((ms - last) / 1000, .004, 1), dt = Math.min(gap, 1 / 20); last = ms; Show.gap = gap; if (!Show.paused && !leap) { const drew = play(pass(dt)); if (drew) { keepUp(gap); if (Show.on && !root.classList.contains('film')) { root.classList.add('film'); dispatchEvent(new Event('film')); } } } requestAnimationFrame(tick);
   }
   const start = () => { if (running || document.hidden || !Show.on) return; running = true; last = performance.now(); requestAnimationFrame(tick); }, stop = () => { running = false; };
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
@@ -154,10 +154,10 @@
   Show.to = (id, smoothly) => { const b = Show.beats.find(q => q.id === id) || (Show.acts.find(a => a.id === id) || {}).beats?.[0]; if (!b) return false; Show.begin(); Show.aim = { beat: b, until: performance.now() + 2500 }; const inner = b.act.id === 'top' ? 0 : b.act.id === 'contact' ? 1.35 : b.index === 0 ? .30 : .5; const y = b.from + inner * vh; const go = () => scrollTo({ top: y, behavior: 'instant' });
     if (!hidden && pages(stage) && pages(b)) go(); else if (smoothly && Math.abs(y - scrollY) < vh * 2.4 && !E.reduced) scrollTo({ top: y, behavior: 'smooth' }); else Show.leap(go, y > scrollY);
     b.node.setAttribute('tabindex', '-1'); setTimeout(() => b.node.focus({ preventScroll: true }), 60); return true; };
-  /* a jump to another part of the site turns a page as well: the browser holds a picture of the old view while the new one is drawn */
+  /* a jump to another part of the site turns a page as well: the browser holds a picture of the old view while the new one is drawn. The film rests until it has landed */
   Show.leap = (go, ahead) => {
     if (!document.startViewTransition || E.reduced || document.hidden) { go(); return; } root.dataset.leap = ahead ? 'on' : 'back';
-    const t = document.startViewTransition(() => { go(); if (Show.on && !Show.paused) { measure(); play(.001); } }); for (const q of [t.ready, t.updateCallbackDone]) q.catch(() => { /* another jump overtook this one */ }); t.finished.catch(() => {}).then(() => { delete root.dataset.leap; });
+    const t = leap = document.startViewTransition(() => { go(); if (Show.on && !Show.paused) { measure(); play(.001); } }); for (const q of [t.ready, t.updateCallbackDone]) q.catch(() => { /* another jump overtook this one */ }); t.finished.catch(() => {}).then(() => { if (leap === t) { leap = null; flow = 0; delete root.dataset.leap; } });
   };
   function marks(beat) { document.querySelectorAll('.ticks a').forEach(a => { const on = a.hash === '#' + beat.id; if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
 

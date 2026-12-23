@@ -89,6 +89,8 @@
 
   /* get a scene onto the graphics card before anyone sees it: compile without blocking, then draw it once, tiny, into the same kind of target as the real one */
   E.warm = async S => { try { await E.gl.compileAsync(S.scene, S.camera); } catch (e) { /* older browsers compile on first use */ } const g = E.gl; S.before && S.before(g); g.setRenderTarget(rt.tiny); g.clear(); g.render(S.scene, S.camera); g.setRenderTarget(null); S.live = true; };
+  /* and once at full size where nobody sees it, so that its first turn starts at once */
+  E.meet = S => { E.draw(S, null, 0, S.look, 'next'); drawn = false; };
   /* hand a scene's memory back; it returns by itself the next time the scene is drawn */
   E.sleep = S => { S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); if (m && m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture && !v.isRenderTargetTexture) v.dispose(); } if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } }); S.live = false; };
 
