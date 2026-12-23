@@ -72,10 +72,11 @@ tests/                facts, order, contrast, agent answers and refusals, dashbo
 ```
 
 **From one page to the next** there is one move everywhere: the next page slides up over the last, which drops back and dims. It
-starts when you cross a line and takes a second, however fast you scroll. A spring drives it, so turning back half-way has no jolt, and
-a slow frame makes it a little longer, never jumpy. The page that leaves is a picture of its last frame, so only one scene is drawn at a
-time. `PULL`, `DROP` and `DIM` in `web/js/show.js` set the feel. Menu links to other parts of the page make the same move with the
-browser's own view transitions. Projects that share a scene each have a camera of their own.
+starts when you cross a line and takes a second, however fast you scroll. While they move, both pages are finished pictures, so no scene
+is drawn until the new one has landed; then it carries on from that same picture. A spring does the sliding, so turning back half-way
+has no jolt, and a slow frame makes it a little longer, never jumpy. `PULL`, `SOFT`, `DROP` and `DIM` in `web/js/show.js` set the feel.
+Menu links to other parts of the page make the same move with the browser's own view transitions. Projects that share a scene each
+have a camera of their own.
 
 **The dashboards** are fed by `tools/record_projects.py`, which runs each repository's own functions on synthetic data and keeps what
 they answer. Nothing is typed in by hand. Pressing "Run its Python here" on six of them runs the package itself, in the tab.
