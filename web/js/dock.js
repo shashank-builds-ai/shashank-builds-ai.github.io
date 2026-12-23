@@ -1,0 +1,68 @@
+/* dock.js: no load runs twice. The bay takes one truck at a time. A second request finds the arm down, gets a 409, and leaves by the side lane. */
+(function () {
+  'use strict';
+  const T = window.THREE, E = window.Engine, K = window.Kit3; if (!T || !E) return;
+  const { lerp, smooth, clamp } = E, S = E.scenes.dock = { name: 'dock', ready: false, look: { bloom: .06, vignette: .25, exposure: 1, threshold: 1.1, grain: .008 }, run: 0, done: 0, refused: 0, busy: null };
+  const BAY = 3.1, LINE = -4.3, LOAD = 4.2, SLOTS = 12; let trucks = [], arms = [], sign, signText = '', stack = [], root, red, green, strips = [], shout = 0;
+  const std = (color, roughness, o) => K.plain(color, roughness, o);
+
+  /* ---------- the LED sign ---------- */
+  function write(line, sub, tone, fill = 0) {
+    const key = [line, sub, tone, Math.round(fill * 60)].join('|'); if (key === signText) return; signText = key; const c = sign.image.getContext('2d'), w = 1024, h = 256; c.fillStyle = '#020303'; c.fillRect(0, 0, w, h); c.fillStyle = tone; c.font = '700 104px "Mona Wide"'; c.textBaseline = 'middle'; c.fillText(line, 44, 92); c.font = '500 46px "Geist Mono"'; c.globalAlpha = .85; c.fillText(sub, 46, 176); c.globalAlpha = .22; c.fillRect(46, 214, w - 92, 14); c.globalAlpha = 1; c.fillRect(46, 214, (w - 92) * fill, 14); sign.needsUpdate = true;
+  }
+  /* a delivery truck with open sides, so you can see what is on it. Its nose points along +x */
+  function truck(paint) {
+    const g = new T.Group(), body = std(paint, .32, { clearcoat: 1, clearcoatRoughness: .06 }), black = std(0x0b0c0d, .5), rim = K.metal({ set: { roughness: .28 } }), glass = std(0x05070a, .05, { clearcoat: 1 }); const put = (geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+    put(K.box(1.62, 1.62, 1.94, .20, 5), body, 1.98, 1.36, 0); put(K.box(.62, .84, 1.96, .16, 5), body, 2.56, .92, 0); put(K.box(.06, .66, 1.62, .03), glass, 2.79, 1.66, 0).rotation.z = .10; for (const s of [-1, 1]) { put(K.box(.80, .54, .04, .02), glass, 2.06, 1.70, s * .965); put(K.box(.10, .34, .18, .04), black, 2.78, 1.72, s * 1.12); }
+    put(K.box(5.4, .20, .90, .03), black, -.05, .60, 0); put(K.box(4.05, .12, 2.02, .03), body, -.98, .78, 0); put(K.box(4.05, .09, 2.02, .035), body, -.98, 2.72, 0); for (const x of [-2.94, -1.64, -.32, .98]) for (const s of [-1, 1]) put(K.box(.07, 1.9, .07, .014), rim, x, 1.75, s * .95); put(K.box(.05, 1.88, 1.94, .02), body, 1.0, 1.75, 0);
+    const tyre = new T.CylinderGeometry(.44, .44, .30, 40).rotateX(Math.PI / 2), hub = new T.CylinderGeometry(.23, .23, .31, 24).rotateX(Math.PI / 2), wheels = []; for (const x of [2.02, -1.52, -2.42]) for (const s of [-1, 1]) { const w = new T.Group(); w.position.set(x, .44, s * .84); w.add(new T.Mesh(tyre, black), new T.Mesh(hub, rim)); for (let i = 0; i < 5; i++) { const b = new T.Mesh(K.box(.05, .05, .33, .02, 2), black); b.position.set(Math.cos(i * 1.2566) * .14, Math.sin(i * 1.2566) * .14, 0); w.add(b); } w.userData.live = true; g.add(w); wheels.push(w); K.shade(w); K.merge(w); }
+    const lamp = new T.MeshBasicMaterial({ color: new T.Color(6, 5.6, 4.8) }), tail = new T.MeshBasicMaterial({ color: new T.Color(.5, .02, .01) }); for (const s of [-1, 1]) { put(K.box(.05, .15, .34, .03), lamp, 2.88, .92, s * .66); put(K.box(.05, .14, .24, .03), tail, -3.02, .80, s * .80); }
+    const beams = new T.Mesh(new T.PlaneGeometry(5.5, 3.6), S.beam); beams.rotation.x = -Math.PI / 2; beams.position.set(5.7, .012, 0); K.shade(g); K.merge(g, wheels); g.add(beams); g.userData = { wheels, tail, load: [] }; return g;
+  }
+  const slot = i => new T.Vector3(-2.52 + (i % 6) * .62, i < 6 ? 1.10 : 1.62, i % 2 ? .42 : -.42);
+
+  S.build = () => {
+    S.scene = new T.Scene(); S.camera = new T.PerspectiveCamera(27, 1, .5, 160); S.scene.environment = K.studio([[0, 34, 0, 50, 10, 2.0], [-34, 12, 14, 6, 26, 2.8, .4], [30, 10, 12, 6, 26, 2.4, -.4], [0, 7, 44, 44, 4, .6]], .03, 256); S.scene.environmentIntensity = 1.15; root = new T.Group(); S.scene.add(root);
+    const steel = K.metal({ set: { color: 0x9aa0a6, roughness: .36 }, scale: 50 }), dark = std(0x0d0e10, .42, { clearcoat: .6 }), put = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); root.add(o); return o; };
+    S.beam = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 q; void main(){ float x=q.x, y=abs(q.y-.5)*2., w=.22+x*.75; float a=(1.-smoothstep(w*.4,w,y))*pow(max(0.,1.-x),1.6)*smoothstep(0.,.06,x); gl_FragColor=vec4(vec3(1.,.90,.74)*a*.42,1.); }' });
+    // the bay: a frame, a roof, light under the roof
+    for (const x of [-1.3, 2.0, 5.3, 7.6]) for (const z of [-2.25, 2.25]) put(K.box(.22, 4.1, .22, .03), dark, x, 2.05, z); put(K.box(9.5, .30, 4.9, .05), dark, 3.15, 4.2, 0); for (const z of [-1.15, 1.15]) { const m = new T.MeshBasicMaterial({ color: new T.Color(3.2, 3.3, 3.5) }); strips.push(m); put(K.box(8.6, .05, .09, .02), m, 3.15, 4.03, z); const l = new T.RectAreaLight(0xeef4ff, 3.2, 8.6, .5); l.position.set(3.15, 4.0, z); l.lookAt(3.15, 0, z); root.add(l); }
+    // the sign over the way in, turned a little towards you
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; sign = new T.CanvasTexture(cv); sign.colorSpace = T.SRGBColorSpace; sign.anisotropy = E.sharp; const face = new T.Group(); face.position.set(1.7, 5.12, 2.42); const case_ = new T.Mesh(K.box(5.5, 1.46, .16, .05), dark), led = new T.Mesh(new T.PlaneGeometry(5.26, 1.3), new T.MeshBasicMaterial({ map: sign, color: new T.Color(3, 3, 3) })); led.position.z = .085; face.add(case_, led); root.add(face);
+    // arms and lights
+    for (const [x, z] of [[-2.35, 2.05], [8.3, 2.05]]) { const post = put(K.box(.34, 1.12, .34, .05, 4), std(0xe8eaec, .35, { clearcoat: 1 }), x, .56, z), arm = new T.Group(); arm.position.set(x, .96, z); const bar = new T.Mesh(K.box(.09, .13, 4.0, .04, 4), std(0xf2f3f4, .3, { clearcoat: 1 })); bar.position.z = -2.05; arm.add(bar); const glow = new T.MeshBasicMaterial({ color: 0xff2200 }), strip = new T.Mesh(K.box(.10, .035, 3.8, .012, 2), glow); strip.position.z = -2.05; arm.add(strip); root.add(arm); arms.push({ arm, glow, open: 0, want: 0 }); }
+    const box = put(K.box(.34, .86, .26, .06, 4), dark, -2.35, 1.95, 2.05); put(K.box(.08, 1.0, .08, .02), steel, -2.35, 1.4, 2.05); red = new T.MeshBasicMaterial({ color: 0x220000 }); green = new T.MeshBasicMaterial({ color: 0x002200 }); for (const [m, y] of [[red, 2.14], [green, 1.78]]) { const o = new T.Mesh(new T.SphereGeometry(.105, 32, 20), m); o.scale.x = .4; o.position.set(-2.52, y, 2.05); root.add(o); const p = new T.Mesh(new T.SphereGeometry(.105, 32, 20), m); p.scale.z = .4; p.position.set(-2.35, y, 2.18); root.add(p); }
+    // paint on the ground
+    const line = (w, d, x, z, col = 0xc9cccd, a = 0) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), ink[col] = ink[col] || new T.MeshStandardMaterial({ color: col, roughness: .7, polygonOffset: true, polygonOffsetFactor: -3 })); o.rotation.set(-Math.PI / 2, 0, a); o.position.set(x, .006, z); o.receiveShadow = true; marks.add(o); return o; }, marks = new T.Group(); S.scene.add(marks); const ink = {}; [line(.34, 3.5, -2.85, 0), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => line(1.5, .11, -20 + i * 3.4, 2.15)), ...[0, 1, 2, 3, 4, 5].map(i => line(1.5, .11, 5 + i * 3.4, 2.62 + .0)), line(9.4, .10, 3.1, -1.72, 0xffb21c), line(9.4, .10, 3.1, 1.72, 0xffb21c)]; K.merge(marks); S.paint = [marks];
+    // parcels waiting to be loaded
+    const kraft = std(0xb28757, .82), tape = std(0xd9bc8e, .5); S.parcel = (() => { const g = new T.Group(), a = new T.Mesh(K.box(.54, .46, .60, .02), kraft), b = new T.Mesh(K.box(.546, .464, .10, .02), tape); g.add(a, b); K.shade(g); return g; })(); for (let i = 0; i < SLOTS; i++) { const p = S.parcel.clone(); p.userData.home = new T.Vector3(1.2 + (i % 6) * .66, .42 + Math.floor(i / 6) * .47, -3.15); p.position.copy(p.userData.home); p.rotation.y = (i * 37 % 10 - 5) * .012; stack.push(p); root.add(p); } put(K.box(4.4, .14, 1.0, .02), std(0x6d5136, .85), 2.85, .1, -3.15);
+    K.shade(root); face.traverse(o => { o.castShadow = false; }); K.merge(root, [...arms.map(a => a.arm), ...stack, led]); arms.forEach(a => K.merge(a.arm)); K.sun(S.scene, [-7, 13, 11], [1.5, 0, 0], 13, 3.0, 0xfff0e0); const back = new T.DirectionalLight(0xbdd2ff, 2.0); back.position.set(9, 7, -11); S.scene.add(back);
+    S.camera.position.set(0, 6, 16); S.camera.lookAt(0, 0, 0); S.camera.updateProjectionMatrix(); E.mirror(S, 0, []); S.floor = K.floor(S, { size: 220, strength: .85, rough: 2.6, reach: 44, color: 0x020203, mid: [1, 0, 0], pool: [1.6, .4, 10, .055], warm: 0xf4ece2 }); const catcher = S.catcher = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShadowMaterial({ opacity: .6 })); catcher.rotation.x = -Math.PI / 2; catcher.position.y = .004; catcher.receiveShadow = true; S.scene.add(S.floor, catcher);
+    write('READY', 'no load running', '#46e08d'); S.ready = true; S.size();
+  };
+  S.size = () => { S.tall = K.offset(S.camera, .17); };
+  const PAINT = [0xe9ebed, 0x24282d, 0x1c4fd6, 0xd8dadd, 0x7d2418]; let made = 0;
+  S.trigger = () => { if (trucks.filter(t => t.state === 'in').length > 2) return; const g = truck(PAINT[made++ % PAINT.length]); root.add(g); const last = trucks.filter(t => t.state === 'in').reduce((a, t) => Math.min(a, t.x), 0); trucks.push({ g, x: Math.min(-19, last - 8), z: 0, v: 8.5, state: 'in', wait: 0, a: 0 }); };
+  const side = x => 4.35 * smooth(LINE, LINE + 8.5, x);
+
+  S.update = (dt, now) => {
+    if (!S.warmed) { S.warmed = true; S.trigger(); trucks[0].x = -9; }
+    if (S.auto) { S.next = (S.next ?? 1.2) - dt; if (S.next <= 0) { S.trigger(); S.next = S.busy ? 2.6 : 3.4; } }
+    for (const t of trucks) {
+      const u = t.g.userData; let want = 0; t.brake = false;
+      if (t.state === 'in') { const ahead = trucks.filter(o => o !== t && o.state !== 'out' && o.x > t.x && o.z < 1.5).reduce((a, o) => Math.min(a, o.x), 1e9), stop = Math.min(LINE - 1.6, ahead - 6.9), left = stop - t.x; want = clamp(left * 1.5, 0, 9); if (left < .9 && ahead > LINE + 5) { t.wait += dt; if (!S.busy && t.wait > .15) { S.busy = t; S.run++; t.state = 'dock'; S.onrun && S.onrun(); } else if (S.busy && t.wait > .75 && !t.told) { t.told = true; S.refused++; shout = 1.5; S.onrefuse && S.onrefuse(); } if (t.told && t.wait > 1.5) t.state = 'out'; } }
+      else if (t.state === 'dock') { const left = BAY - t.x; want = clamp(left * 1.3, 0, 4.2) * smooth(.3, .9, arms[0].open); if (left < .06) { t.state = 'load'; t.k = 0; } }
+      else if (t.state === 'load') { t.k += dt; const p = t.k / LOAD; if (p >= 1) { t.state = 'go'; S.done++; S.busy = null; S.ondone && S.ondone(); } }
+      else if (t.state === 'go') want = 7 * smooth(.3, .9, arms[1].open); else if (t.state === 'out') want = 6.4;
+      const rate = want < t.v ? 9 : 5; t.brake = want < t.v - .3 || t.v < .05; t.v += clamp(want - t.v, -rate * dt * 1.6, rate * dt); t.x += t.v * dt; if (t.state === 'out') { const z = side(t.x + 1.2); t.z = z; t.a = -Math.atan2(side(t.x + 1.7) - side(t.x + .7), 1); } t.g.position.set(t.x, 0, t.z); t.g.rotation.y = t.a; t.g.position.y = Math.sin(now * 30 + t.x) * .002; u.wheels.forEach(w => { w.rotation.z -= t.v * dt / .44; }); u.tail.color.setRGB(t.brake ? 5 : .55, t.brake ? .16 : .02, t.brake ? .08 : .01);
+    }
+    trucks = trucks.filter(t => { if (t.x < 27) return true; root.remove(t.g); return false; });
+    // the load: twelve parcels, each lifted across once
+    const t = S.busy, p = t && t.state === 'load' ? t.k / LOAD : 0; stack.forEach((b, i) => { const k = clamp((p * (SLOTS + 1.6) - i) / 1.6); if (t && t.state === 'load' && k > 0) { const to = slot(i).add(new T.Vector3(t.x, 0, 0)), e = k * k * (3 - 2 * k); b.position.lerpVectors(b.userData.home, to, e); b.position.y += Math.sin(Math.PI * e) * 1.15; if (k >= 1 && !t.has?.[i]) { (t.has = t.has || {})[i] = true; const c = S.parcel.clone(); c.position.copy(slot(i)); t.g.add(c); b.visible = false; } } else if (!t || t.state !== 'load') { if (!b.visible) { b.visible = true; b.userData.drop = 1; } b.userData.drop = Math.max(0, (b.userData.drop || 0) - dt * 1.6); b.position.copy(b.userData.home); b.position.y += Math.pow(b.userData.drop, 2) * (1.2 + i * .10); } });
+    shout = Math.max(0, shout - dt); const busy = !!S.busy; arms[0].want = t && t.state === 'dock' && t.x < 1.9 ? 1 : 0; arms[1].want = trucks.some(q => q.state === 'go' && q.x < 13) ? 1 : 0; arms.forEach((a, i) => { a.open = lerp(a.open, a.want, 1 - Math.exp(-dt * 4)); a.arm.rotation.x = a.open * 1.36; a.glow.color.setRGB(...(a.want ? [.05, 3.0, .7] : [3.4, .18, .07])); });
+    const blink = shout > 0 ? .5 + .5 * Math.sign(Math.sin(now * 16)) : 1; red.color.setRGB(busy ? 5 * blink : .10, .05, .02); green.color.setRGB(.01, busy ? .06 : 3.4, busy ? .02 : .8);
+    if (shout > 0) write('409 CONFLICT', `run ${S.run} is still loading`, '#ff5a48', p); else if (busy) write(`RUN ${S.run}`, t.state === 'load' ? `loading  ${Math.round(p * 100)}%` : 'claimed, driving in', '#f4f6f7', p); else write('READY', S.done ? `run ${S.run} loaded once` : 'no load running', '#46e08d', 0);
+    const P = E.pointer, c = S.camera, a = -.36 + P.x * .10 + Math.sin(now * .11) * .025, el = .30 - P.y * .05, r = S.tall ? 50 : 27, m = S.tall ? [1.4, 1.6, 0] : [1.0, 1.75, 0]; c.position.set(m[0] + Math.sin(a) * Math.cos(el) * r, m[1] + Math.sin(el) * r, m[2] + Math.cos(a) * Math.cos(el) * r); c.lookAt(...m);
+  };
+  S.before = () => E.mirror(S, 0, [S.floor, S.catcher, ...S.paint]);
+})();

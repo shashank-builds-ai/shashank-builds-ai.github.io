@@ -1,0 +1,59 @@
+ SHASHANK NARAYANDAS
+ Data & Machine Learning Engineer
+ New York, NY | [phone removed] | shashank.n.aiml@gmail.com | linkedin.com/in/shashank-ai-ml
+SUMMARY
+Data & ML Engineer with 5 years at Walmart, Google and Microsoft. Increased Google Maps lane-churn detection recall by 20% and
+accuracy by 14%; built LLM-based detection and a Flume streaming pipeline. At Walmart, built multi-tenant GCP Pub/Sub streaming for 2
+markets and shipped schema changes across 7 microservices. M.S. Data Science · Claude Certified Architect.
+TECHNICAL SKILLS
+Languages: Python, SQL, Java, KQL, R
+Data Engineering: Data Pipelines, Stream & Batch Processing, ETL/ELT, GCP Pub/Sub, Flume, Data Modeling, Schema Evolution (Liquibase),
+Data Contracts, Data Quality, Orchestration
+Machine Learning & AI: Large Language Models (LLMs), Claude, NLP, Machine Learning, Feature Engineering, Predictive Analytics, Time-
+Series & Statistical Analysis, Geospatial / GNSS Data
+Cloud, Databases & Tools: GCP, AWS (S3, RDS, Lambda, SQS), Azure (Data Explorer, DevOps); SQL Server, PostgreSQL, MySQL, MongoDB,
+Redis; Kubernetes, Docker, CI/CD, Jenkins, Git, FastAPI, Django, Power BI
+PROFESSIONAL EXPERIENCE
+Walmart Global Tech May 2025 – Present
+Data & ML Engineer Bentonville, AR (Remote)
+Project — SFOT & FSP data platforms: data services behind Walmart's Store Feature Order Tool (store orders, fixtures, audit events) and
+Feature Space Planning (store-layout plans) for U.S. and Canada stores.
+ Launched market-partitioned event streaming for 2 markets (U.S., Canada) with configuration-only onboarding by building a multi-
+ tenant GCP Pub/Sub pipeline in Python: a request filter tags each event with its market, one producer per market is created at startup
+ from config, and events publish asynchronously (fire-and-forget, failures logged) to per-market topics; 100% coverage (45+ unit tests).
+ Eliminated duplicate data loads and double-counted records by building an idempotent load-orchestration trigger with an atomic single-
+ run guard (overlapping requests get 409 Conflict), per-market dispatch to a downstream load job, and job-run status and lineage tracking.
+ Shipped a schema change across 7 microservices without breaking existing consumers by sequencing versioned Liquibase migrations
+ with rollback (add, rename, unique index per session), then shared-model, client and service releases, with automatic next-sequence
+ assignment and duplicate rejection at the database.
+ Made planning datasets reproducible and removed schema drift by adding deterministic ordering (NULLS LAST, ID tiebreak) and soft-
+ delete history, consolidating data contracts (validated schemas, shared entities, typed clients) into shared libraries, and adding locale-
+ aware data for international markets.
+ Cleared 34 security vulnerabilities and delivered 2 production releases by rebuilding CI/CD with SonarQube and Snyk gates, hardening
+ Kubernetes deployments and secrets, and tuning production database connection pools under change control.
+Google May 2024 – Apr 2025
+Machine Learning Engineer Remote
+Project — Lane-level churn detection, Google Maps: a global pipeline that detects changes in road lanes from GNSS location traces by
+snapping traces to the road network, filtering noise and flagging lane-level change.
+ Increased global lane-churn detection recall by 20% and accuracy by 14% by leading the integration of two new trace sources (aGMM,
+ iGMM) into the detection pipeline.
+ Improved lane-level churn detection by designing and implementing LLM-based detection algorithms within the pipeline.
+ Moved trace snapping and filtering to per-trace streaming by leading a redesign into a flattened Flume architecture that processes each
+ trace individually instead of loading in-memory collections.
+ Increased road-location accuracy for lane-level mapping by computing GNSS-to-map offsets that correct positional error before traces are
+ snapped to lanes.
+Microsoft Aug 2020 – Jan 2023
+Data Engineer Hyderabad, India
+Project — Cluster operations data & SLA analytics: telemetry analysis, incident investigation and SLA reporting for production clusters.
+ Resolved cluster incidents end to end by running root-cause analysis in Azure Data Explorer (KQL: time-window filters, aggregations,
+ before/after comparisons) and validating in SQL Server, correlating alerts with deployment, configuration and task-execution events;
+ escalated only unresolved issues with full technical and business impact.
+ Gave management a continuous view of SLA compliance by tracking TTA, TTM and incident ageing against service targets and maintaining
+ the Power BI dashboards that report cluster SLA performance.
+ Improved incident resolution and process adherence across the team by authoring SOPs and troubleshooting guides, mentoring
+ engineers and keeping Azure DevOps work items and bugs accurate on severity, priority and ownership.
+EDUCATION
+Master of Science, Data Science — Webster University Dec 2024
+CERTIFICATIONS
+Claude Certified Architect – Foundations (Anthropic) | Microsoft Power BI | Advanced Data Analysis | Cloud Computing Fundamentals
+

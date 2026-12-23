@@ -1,0 +1,63 @@
+{
+  "agent_orchestration": {
+    "repo": "agent-orchestration-system",
+    "commit": "a31f3c32efd7874152d8ebfc7bebc002329a805a",
+    "files": 10,
+    "left_behind": [
+      "cli.py",
+      "demo.py"
+    ]
+  },
+  "rag_hybrid": {
+    "repo": "rag-hybrid-search-pipeline",
+    "commit": "02ecf7cd800e110c1553ffacf0b9720a218d1e71",
+    "files": 14,
+    "left_behind": [
+      "api.py",
+      "cli.py",
+      "evaluation.py"
+    ]
+  },
+  "hnsw_vector_db": {
+    "repo": "hnsw-vector-database",
+    "commit": "2c14c718a88247e0b8caa8dc0e26e99f49ba9e8a",
+    "files": 6,
+    "left_behind": [
+      "api.py",
+      "cli.py"
+    ]
+  },
+  "llm_gateway": {
+    "repo": "llm-gateway-fallback-routing",
+    "commit": "6b1df03d6cfeb703bdcdf32e68031c0ae7a19a0d",
+    "files": 14,
+    "left_behind": [
+      "app.py",
+      "demo.py"
+    ]
+  },
+  "field_dispatch": {
+    "repo": "field-service-dispatch-optimizer",
+    "commit": "4bcbcb6303026c6ec5173f18c38793b27249e044",
+    "files": 5,
+    "left_behind": [
+      "cli.py"
+    ]
+  },
+  "ml_drift_monitor": {
+    "repo": "ml-drift-detection-monitor",
+    "commit": "e72b7178bba1d1b9429a4430953e540026a0775a",
+    "files": 5,
+    "left_behind": [
+      "cli.py"
+    ]
+  },
+  "chip_floorplan": {
+    "repo": "chip-floorplan-placer",
+    "commit": "3eb988a50558d9b0a7b69e5f0ce1a9c489874e72",
+    "files": 9,
+    "left_behind": [
+      "cli.py"
+    ]
+  }
+}
