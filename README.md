@@ -5,10 +5,9 @@
 [![An open laptop on black, with my name on its screen](web/img/cover.jpg)](https://shashank-builds-ai.github.io/)
 
 A portfolio that opens like a laptop. Click it and the lid lifts, the camera moves into the screen, and the page is a name on black.
-Scroll and the letters fall, melt into liquid metal and rise into a store aisle. From there it is one film through three jobs, in the
-order of the resume: Walmart, Google, Microsoft. Each project is announced: metal wipes the last one off, the next name stands alone
-on black, and the lights come up on its scene. Then an agent that checks a job post against the record, a wall of 26 small
-dashboards, and a cube of skills that comes apart into its 27 blocks and shatters.
+Scroll and the next page slides up over it: a store aisle. From there it is one film through three jobs, in the order of the resume:
+Walmart, Google, Microsoft, with a scene for every project. Then an agent that checks a job post against the record, a wall of 26
+small dashboards, and a cube of skills that comes apart into its 27 blocks and shatters.
 
 Every scene is real geometry, drawn live at the resolution of the screen it is on, up to 8K. There is no video. Python writes the
 page, models the laptop, records the dashboards, and runs inside the page.
@@ -56,10 +55,10 @@ resume, a bullet is missing, the jobs are out of order, or a dashboard disagrees
 
 ```
 portfolio/            facts, design tokens, sections and the generator
-web/js/engine.js      one canvas: light, bloom, tone, mirrors, and the metal that carries one project to the next
+web/js/engine.js      one canvas: light, bloom, tone, mirrors, and one page sliding over another
 web/js/kit3.js        materials, studio light and the modelling helpers every scene uses
-web/js/show.js        scroll as a timeline; changes one project for the next, builds what is coming, and keeps up
-web/js/laptop.js      the opening            web/js/melt.js      letters that fall, melt and flow
+web/js/show.js        scroll as a timeline; turns the pages, builds what is coming, and keeps up
+web/js/laptop.js      the opening
 web/js/work.js        the controls beside each scene
 web/js/projects.js    the wall, and the window a dashboard opens into; chart.js draws every chart
 web/js/lab.js         six projects that run their own Python in the tab
@@ -72,10 +71,11 @@ tools/                recorders and other jobs that run once, not on every build
 tests/                facts, order, contrast, agent answers and refusals, dashboards against claims, JavaScript against Python
 ```
 
-**From one project to the next** the change starts when you cross a line, and then runs on its own clock: 1.8 seconds between
-projects, 2.3 between companies, however fast you scroll. Turn back while the metal is still moving and it runs backwards; scroll on
-and it announces the project you ended at. `PROJECT`, `COMPANY` and `turn()` in `web/js/show.js` set it, and `mixes.hand` in
-`web/js/engine.js` draws the metal. Projects that share a scene each have a camera of their own.
+**From one page to the next** there is one move everywhere: the next page slides up over the last, which drops back and dims. It
+starts when you cross a line and takes a second, however fast you scroll. A spring drives it, so turning back half-way has no jolt, and
+a slow frame makes it a little longer, never jumpy. The page that leaves is a picture of its last frame, so only one scene is drawn at a
+time. `PULL`, `DROP` and `DIM` in `web/js/show.js` set the feel. Menu links to other parts of the page make the same move with the
+browser's own view transitions. Projects that share a scene each have a camera of their own.
 
 **The dashboards** are fed by `tools/record_projects.py`, which runs each repository's own functions on synthetic data and keeps what
 they answer. Nothing is typed in by hand. Pressing "Run its Python here" on six of them runs the package itself, in the tab.

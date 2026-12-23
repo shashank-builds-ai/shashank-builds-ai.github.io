@@ -8,6 +8,7 @@ found on any server rack.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -32,7 +33,7 @@ SURFACES: dict[str, Surface] = {
 }
 
 # in the order they play; the laptop returns at the end
-SCENES = ("laptop", "melt", "store", "sorter", "dock", "rack", "plan", "road", "marbles", "hall", "cube")
+SCENES = ("laptop", "store", "sorter", "dock", "rack", "plan", "road", "marbles", "hall", "cube")
 
 TYPE = {
     "display": "600 clamp(2.9rem, 10.2vw, 14rem)/.96 var(--wide)",
@@ -60,10 +61,18 @@ def contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
+def turn(pull: float = 7.6, seconds: float = .95, steps: int = 24) -> str:
+    """The spring that turns a page (web/js/show.js), as a CSS easing: quick to answer, slow to settle, never past the end."""
+    def at(t: float) -> float:
+        return min(1.0, 1.004 * (1 - (1 + pull * t) * math.exp(-pull * t)))
+    last = at(seconds)
+    return "linear(" + ",".join(f"{at(seconds * i / steps) / last:.4g}" for i in range(steps + 1)) + ")"
+
+
 def css() -> str:
     """Every token as a custom property, one block per surface."""
     out = [":root{--face:'Mona Sans',system-ui,sans-serif;--wide:'Mona Wide','Mona Sans',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,Menlo,monospace;"
-           + "".join(f"--{name}:{value};" for name, value in TYPE.items()) + "}"]
+           + "".join(f"--{name}:{value};" for name, value in TYPE.items()) + f"--turn:{turn()}" + "}"]
     for name, s in SURFACES.items():
         out.append(f".{name}{{" + "".join(f"--{k}:{getattr(s, k)};" for k in ("bg", "ink", "soft", "line", "panel", "raised", "go", "info", "wait", "stop"))
                    + "background:var(--bg);color:var(--ink)}")

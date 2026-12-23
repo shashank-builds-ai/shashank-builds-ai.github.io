@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 DATA, WEB, RUNTIME, DIST = HERE / "data", HERE / "web", HERE / "runtime", HERE / "dist"
 PYTHON = WEB / "python"                      # filled by tools/python_runtime.py, optional
 CDN = {"base": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/", "own": False, "bytes": 11754517}      # bytes fetched before Python is ready
-FILM = ("engine", "kit3", "type", "laptop", "melt", "store", "sorter", "dock", "rack", "plan", "car", "road", "marbles", "hall", "cube", "show")
+FILM = ("engine", "kit3", "type", "laptop", "store", "sorter", "dock", "rack", "plan", "car", "road", "marbles", "hall", "cube", "show")
 SCRIPTS = ("vendor/three.js", "data/site.js", "js/kit.js", *(f"js/{name}.js" for name in FILM[:3]), "models/laptop.js", *(f"js/{name}.js" for name in FILM[3:]),
            "js/chart.js", "js/work.js", "js/incident.js", "js/skills.js", "js/py.js", "js/agent.js", "js/boards-ai.js", "js/boards-ops.js", "js/lab.js", "data/projects.js", "js/projects.js", "js/page.js")
 
@@ -173,7 +173,7 @@ def page(url: str = "") -> str:
               "address": {"@type": "PostalAddress", "addressLocality": "New York", "addressRegion": "NY"}}
     head = h.head(
         h.meta(charset="utf-8"), h.title(NAME),
-        None if url else h.meta(name="claude:search", content="A cinematic personal portfolio. A closed laptop opens to a name; the letters fall, melt and flow into live 3D scenes of the work: a store aisle, a parcel sorter, a "
+        None if url else h.meta(name="claude:search", content="A cinematic personal portfolio. A closed laptop opens to a name; page by page, live 3D scenes of the work slide in: a store aisle, a parcel sorter, a "
                "loading bay, a night highway and a server hall. Skills are an exploding puzzle cube, projects are small dashboards, and an agent checks a pasted job post against the record. "
                "Also a resume, CV or personal website for an AI and machine learning engineer."),
         h.meta(name="viewport", content="width=device-width, initial-scale=1"), h.meta(name="description", content=ABOUT), h.meta(name="theme-color", content="#000000"),
