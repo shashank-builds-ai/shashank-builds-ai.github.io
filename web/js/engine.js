@@ -44,7 +44,7 @@
     const want = own < 1.5 ? own * 1.5 : own; E.ratio = Math.min(want * E.scale, Math.sqrt(33.2e6 / (W * H)));
     E.gl.setPixelRatio(E.ratio); E.gl.setSize(W, H, false); const w = E.w = Math.floor(W * E.ratio), h = E.h = Math.floor(H * E.ratio);
     for (const k in rt) rt[k].dispose(); chain.forEach(c => { c.a.dispose(); c.b.dispose(); }); chain = []; drawn = false;
-    rt = { a: target(w, h, sharp()), left: target(w, h, plain), next: target(w, h, plain) };
+    rt = { a: target(w, h, sharp()), left: target(w, h, plain), next: target(w, h, plain), tiny: target(48, 27, sharp()) };
     for (let i = 1; i <= 6; i++) { const f = 1 << i; chain.push({ a: target(w / f, h / f), b: target(w / f, h / f) }); }
     for (const n in E.scenes) { const S = E.scenes[n]; if (S.ready && S.size) S.size(W, H); }
   };
@@ -84,11 +84,11 @@
   E.sheets = (high, low, edge, drop, light, bend, deep) => { if (E.skip) return; const u = sheets.uniforms; u.high.value = rt[high].texture; u.low.value = rt[low].texture; u.res.value.set(E.w, E.h); Object.entries({ edge, drop, light, bend, deep, px: E.ratio }).forEach(([k, x]) => { u[k].value = x; }); E.blit(sheets, null); };
   /* the picture that was kept gives way to the live one */
   E.wake = k => { if (E.skip) return; const u = mixes.fade.uniforms; u.a.value = rt.left.texture; u.b.value = rt.next.texture; u.k.value = k; E.blit(mixes.fade, null); };
-  /* draw every pass once, tiny, before it is needed */
-  E.ready = () => { const to = E.tiny || (E.tiny = target(48, 27, { depthBuffer: true })); for (const m of [sheets, mixes.fade]) { for (const k of ['high', 'low', 'a', 'b']) if (m.uniforms[k]) m.uniforms[k].value = rt.left.texture; E.blit(m, to); } for (const k of ['left', 'next']) E.black(k); E.gl.setRenderTarget(null); };
+  /* run every pass once, in the dark, before it is needed. The first run is the slow one, and it is slow again for each kind of target */
+  E.ready = () => { E.black('left'); for (const [m, to] of [[sheets, null], [mixes.fade, null], [last, rt.next]]) { for (const k of ['high', 'low', 'a', 'b', 't', 'glow']) if (m.uniforms[k]) m.uniforms[k].value = rt.left.texture; E.blit(m, to); } E.black('next'); E.gl.setRenderTarget(null); };
 
-  /* get a scene onto the graphics card before anyone sees it: compile without blocking, then draw it once, tiny */
-  E.warm = async S => { try { await E.gl.compileAsync(S.scene, S.camera); } catch (e) { /* older browsers compile on first use */ } if (!E.tiny) E.tiny = target(48, 27, { depthBuffer: true }); const g = E.gl; S.before && S.before(g); g.setRenderTarget(E.tiny); g.clear(); g.render(S.scene, S.camera); g.setRenderTarget(null); S.live = true; };
+  /* get a scene onto the graphics card before anyone sees it: compile without blocking, then draw it once, tiny, into the same kind of target as the real one */
+  E.warm = async S => { try { await E.gl.compileAsync(S.scene, S.camera); } catch (e) { /* older browsers compile on first use */ } const g = E.gl; S.before && S.before(g); g.setRenderTarget(rt.tiny); g.clear(); g.render(S.scene, S.camera); g.setRenderTarget(null); S.live = true; };
   /* hand a scene's memory back; it returns by itself the next time the scene is drawn */
   E.sleep = S => { S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); if (m && m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture && !v.isRenderTargetTexture) v.dispose(); } if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } }); S.live = false; };
 

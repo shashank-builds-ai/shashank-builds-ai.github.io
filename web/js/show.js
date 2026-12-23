@@ -9,7 +9,7 @@
   const { $, el, clamp, lerp, smooth } = Kit, E = window.Engine, root = document.documentElement, scenes = E.scenes;
   const Show = window.Show = { on: false, beats: [], acts: [], now: null, hooks: {}, paused: false };
   const EDGE = .26;                                                          // half a fade, in screens of scrolling
-  let vh = 1, last = 0, running = false, built = null, opened = false, stage = null, hidden = false;
+  let vh = 1, last = 0, running = false, built = null, opened = false, stage = null, hidden = false, flow = 1;
 
   /* ---------- the timeline ---------- */
   document.querySelectorAll('.act').forEach(node => {
@@ -81,17 +81,18 @@
 
   /* ---------- from one page to the next ----------
    * Crossing the line between two pages turns one, however fast you scroll. The next page slides up over the last, which
-   * drops back and dims; scroll the other way and it slides off again. The page that leaves is a picture of its last frame,
-   * so only one scene is ever drawn and two pages can share it. A spring does the moving: it can turn back half-way without a
-   * jolt, and a slow frame makes the turn a little longer, never jumpy.
+   * drops back and dims; scroll the other way and it slides off again. While they move, both are pictures: the last frame of
+   * one and the first of the other. Moving two pictures costs next to nothing, so it stays smooth, and two pages can share a
+   * scene. Once the new page has landed, its scene starts to move, gently, from that same picture. A spring does the sliding:
+   * it can turn back half-way without a jolt, and a slow frame makes the turn a little longer, never jumpy.
    */
   const PULL = 7.6, HURRY = 2.2, DROP = .26, DIM = .62, BEND = 26;           // the spring; how much stiffer it is when you are already further on; how far the lower page drops, dims, and how round the upper one's corners are
-  const cut = Show.cut = { on: false, from: null, to: null, way: 1, x: 0, v: 0, across: false, kept: null, soft: 0 };
+  const cut = Show.cut = { on: false, from: null, to: null, way: 1, x: 0, v: 0, across: false, kept: null, soft: 0, drawn: false };
   const pages = b => !!b && (b.job || b.act.id === 'top'), scene = b => b.act.id === 'top' ? null : ready(b.scene), snap = v => Math.round(v * E.ratio) / E.ratio;
   const enter = b => { if (stage === b) return; if (stage) hook(stage, 'leave'); stage = b; lit(); hook(b, 'enter'); const S = b.job && scenes[b.scene]; if (S && S.ready && S.still) S.still(); };
   const lit = () => Show.acts.forEach(a => a.node.classList.toggle('now', a === stage.act || cut.on && a === cut.from.act));      // only the act on show has its marks at the edge
   function change(from, to) {
-    if (cut.kept !== from) E.keep(scene(from)); const ahead = Show.beats.indexOf(to) > Show.beats.indexOf(from); Object.assign(cut, { on: true, from, to, way: ahead ? 1 : -1, x: 0, v: 0, across: from.act !== to.act, kept: from, soft: 0 }); scene(to); enter(to); captions(scrollY);
+    if (cut.kept !== from) E.keep(scene(from)); const ahead = Show.beats.indexOf(to) > Show.beats.indexOf(from); Object.assign(cut, { on: true, from, to, way: ahead ? 1 : -1, x: 0, v: 0, across: from.act !== to.act, kept: from, soft: 0, drawn: false }); scene(to); enter(to); captions(scrollY);
   }
   /* the words lie on their page: they move by the same pixels as the picture under them */
   const layer = b => cut.across ? b.act.stick : b.node, flatten = n => { n.style.transform = n.style.clipPath = n.style.opacity = ''; n.lift = 0; };
@@ -104,19 +105,20 @@
     const home = Show.now === cut.from, step = Math.min(Show.gap || dt, 1 / 30), pull = PULL * (home || Show.now === cut.to ? 1 : HURRY), goal = home ? -.004 : 1.004;
     const d = cut.x - goal, n = (cut.v + pull * d) * step, ease = Math.exp(-pull * step); cut.x = clamp(goal + (d + n) * ease); cut.v = (cut.v - pull * n) * ease; if (home ? cut.x <= 0 : cut.x >= 1) { settle(home); return false; }
     const S = scene(cut.to), ahead = cut.way > 0, x = ahead ? cut.x : 1 - cut.x, edge = snap((1 - x) * E.H), drop = snap(DROP * x * E.H), light = 1 - DIM * x, [high, low] = ahead ? [cut.to, cut.from] : [cut.from, cut.to];      // x: how much of the lower page is covered
-    if (S) { hook(stage, 'frame', clamp((scrollY - stage.from) / (stage.to - stage.from)), dt); S.update(dt, E.time); E.draw(S, null, 0, S.look, 'next'); } else E.black('next');
+    if (!cut.drawn) { if (S) { hook(stage, 'frame', clamp((scrollY - stage.from) / (stage.to - stage.from)), dt); S.update(dt, E.time); E.draw(S, null, 0, S.look, 'next'); } else E.black('next'); cut.drawn = !E.skip; }
     E.sheets(ahead ? 'next' : 'left', ahead ? 'left' : 'next', edge * E.ratio, drop * E.ratio, light, BEND * E.ratio * smooth(0, .16, x) * (1 - smooth(.8, .99, x)), smooth(0, .12, x) * (1 - smooth(.9, 1, x)));
     put(low, -drop, edge + drop, light); put(high, edge, null, 1); return true;
   }
 
   /* ---------- a frame ---------- */
+  const pass = dt => { flow = cut.on ? 0 : Math.min(1, flow + dt / .5); dt *= smooth(0, 1, flow); E.time += dt; E.follow(dt); return dt; };      // the scenes' clock: it waits while a page turns, then picks up speed again over half a second
   const hook = (b, name, ...a) => { const h = Show.hooks[b.id]; if (h && h[name]) h[name](...a); };
   function play(dt) {
-    const y = opened && performance.now() > rest ? scrollY : hold(scrollY), { beat, p, at, covered } = locate(y); Show.speed = lerp(Show.speed || 0, Math.abs(y - (Show.y ?? y)) / vh / Math.max(dt, .004), .2); Show.y = y;
+    const y = opened && performance.now() > rest ? scrollY : hold(scrollY), { beat, p, at, covered } = locate(y); Show.speed = lerp(Show.speed || 0, Math.abs(y - (Show.y ?? y)) / vh / Math.max(Show.gap || dt, .004), .2); Show.y = y;
     if (beat !== Show.now) { Show.now = beat; marks(beat); tidy(); dispatchEvent(new CustomEvent('beat', { detail: beat })); }
     const turns = !covered && !hidden && !E.reduced && pages(stage) && pages(beat); hidden = covered;
     if (cut.on && !(turns && pages(cut.from) && pages(cut.to))) settle(); if (!cut.on && stage !== beat) { if (turns) change(stage, beat); else enter(beat); }
-    captions(y); if (beat.bar) beat.bar.style.setProperty('--p', p.toFixed(3)); root.classList.toggle('past', beat.act.id !== 'top' && !(cut.on && cut.from.act.id === 'top')); if (covered) return false; E.follow(dt);
+    captions(y); if (beat.bar) beat.bar.style.setProperty('--p', p.toFixed(3)); root.classList.toggle('past', beat.act.id !== 'top' && !(cut.on && cut.from.act.id === 'top')); if (covered) return false;
     if (cut.on) { if (!turn(dt) && stage !== beat) { change(stage, beat); turn(0); } if (cut.on) return true; }
     if (beat.act.id === 'top') { hook(beat, 'frame', p, dt); intro(dt); return true; }
     if (!opened) Show.begin(); hook(beat, 'frame', p, dt);
@@ -124,7 +126,7 @@
     // the last of the cube fades into the laptop
     const A = ready(beat.scene), next = Show.beats[Show.beats.indexOf(beat) + 1]; A.update(dt, E.time);
     if (next && next.act.id === 'contact' && y > beat.to - EDGE * vh) { const L = ready('laptop'); L.wind(0, '#contact .hello'); L.update(dt, E.time); E.draw(A, L, clamp((at - beat.long + EDGE) / (EDGE * 2)), A.look); return true; }
-    if (cut.soft > 0) { cut.soft -= dt; E.draw(A, null, 0, A.look, 'next'); E.wake(1 - clamp(cut.soft / .3)); return true; }      // turned back: the picture that was kept comes to life again
+    if (cut.soft > 0) { cut.soft -= Show.gap || dt; E.draw(A, null, 0, A.look, 'next'); E.wake(1 - clamp(cut.soft / .3)); return true; }      // turned back: the picture that was kept comes to life again
     cut.kept = null; E.draw(A, null, 0, A.look); return true;
   }
 
@@ -140,12 +142,12 @@
   /* no film: the same words over stills, from wherever the visitor is */
   function flat() { const b = Show.now; settle(); stop(); Show.on = false; root.classList.remove('film', 'opening', 'past'); root.classList.add('nofilm'); arrive(); Show.beats.forEach(q => { q.node.inert = false; q.node.style.opacity = ''; }); dispatchEvent(new Event('nofilm')); if (b && b.act.id !== 'top') b.node.scrollIntoView(); }
   function tick(ms) {
-    if (!running) return; const gap = clamp((ms - last) / 1000, .004, 1), dt = Math.min(gap, 1 / 20); last = ms; Show.gap = gap; if (!Show.paused) { E.time += dt; const drew = play(dt); if (drew) { keepUp(gap); if (Show.on && !root.classList.contains('film')) { root.classList.add('film'); dispatchEvent(new Event('film')); } } } requestAnimationFrame(tick);
+    if (!running) return; const gap = clamp((ms - last) / 1000, .004, 1), dt = Math.min(gap, 1 / 20); last = ms; Show.gap = gap; if (!Show.paused) { const drew = play(pass(dt)); if (drew) { keepUp(gap); if (Show.on && !root.classList.contains('film')) { root.classList.add('film'); dispatchEvent(new Event('film')); } } } requestAnimationFrame(tick);
   }
   const start = () => { if (running || document.hidden || !Show.on) return; running = true; last = performance.now(); requestAnimationFrame(tick); }, stop = () => { running = false; };
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
   /* for checks: advance the film by hand */
-  Show.step = (n, dt = 1 / 60) => { Show.gap = dt; for (let i = 0; i < n; i++) { E.time += dt; E.skip = i < n - 1; play(dt); } E.skip = false; E.gl.getContext().finish(); };
+  Show.step = (n, dt = 1 / 60) => { Show.gap = dt; for (let i = 0; i < n; i++) { E.skip = i < n - 1; play(pass(dt)); } E.skip = false; E.gl.getContext().finish(); };
 
   /* ---------- getting around ---------- */
   Show.to = (id, smoothly) => { const b = Show.beats.find(q => q.id === id) || (Show.acts.find(a => a.id === id) || {}).beats?.[0]; if (!b) return false; Show.begin(); Show.aim = { beat: b, until: performance.now() + 2500 }; const inner = b.act.id === 'top' ? 0 : b.act.id === 'contact' ? 1.35 : b.index === 0 ? .30 : .5; const y = b.from + inner * vh; const go = () => scrollTo({ top: y, behavior: 'instant' });

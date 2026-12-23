@@ -39,7 +39,7 @@
   }
   S.i = Math.max(0, cluster().incidents.findIndex(i => i.sev === 'Sev1')); new ResizeObserver(() => { const w = host.clientWidth; if (w > 0 && w !== S.w) { S.w = w; S.from = incident().at - span() + tail(); render(); } }).observe(host); facts();
   // the window opens by itself the first time, far enough to show how it works
-  const was = Show.hooks['microsoft-incident']; let shown = false; Show.hooks['microsoft-incident'] = { ...was, enter() { was.enter(); facts(); if (shown) return; shown = true; if (reduced) { set(60); return; } let v = 20; const grow = () => { if (drag) return; v += 2.5; set(v); if (v < 60 && !Correlate(cluster().events, incident().at, S.look).length) setTimeout(grow, 60); }; setTimeout(grow, 1100); } };
+  const was = Show.hooks['microsoft-incident']; let shown = false; Show.hooks['microsoft-incident'] = { ...was, enter() { was.enter(); facts(); if (shown) return; shown = true; if (reduced) { set(60); return; } let v = 20; const grow = () => { if (drag) return; v += 2.5; set(v); if (v < 60 && !Correlate(cluster().events, incident().at, S.look).length) setTimeout(grow, 60); }; setTimeout(grow, 1500); } };
 
   /* ---------- service levels ---------- */
   (function levels() {
