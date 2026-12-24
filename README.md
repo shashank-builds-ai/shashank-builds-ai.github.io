@@ -54,7 +54,8 @@ line in `WORDS`, in `portfolio/content.py`, and a dashboard is still drawn by ha
 | To change | Edit |
 | --- | --- |
 | Name, bio, jobs, projects, skills, contact details | `portfolio/content.py` |
-| What recruiters ask, and the answers | `portfolio/answers.py` |
+| What I answer recruiters | `portfolio/answers.py` |
+| The ways recruiters ask | `data/recruiter_questions.txt`, then `tools/train_meaning.py` |
 | What else the agent may quote | `portfolio/corpus.py` |
 | Which job-post terms the agent recognises | `runtime/lexicon.py` |
 | Colours and type | `portfolio/tokens.py` |
@@ -80,6 +81,7 @@ web/js/lab.js         six projects that run their own Python in the tab
 runtime/              Python that runs in the visitor's browser, and in serve.py
   navigator.py        the agent: plan, search, verify, draft, ask permission
   questions.py        finds the answers that fit a question, however it is worded or misspelled
+  meaning.py          helps with wording nobody expected: a word table and a classifier, 1.6 MB, a few milliseconds
   bench.py            the six live systems
   packages/           unmodified modules from Shashank's repositories (see PROVENANCE.json)
 studio/laptop.py      the laptop, modelled with Blender's Python API and packed as web/models/laptop.js
@@ -101,9 +103,11 @@ they answer. Nothing is typed in by hand. Pressing "Run its Python here" on six 
 There is no language model: the planner is rules, so the same post always gives the same answer. It refuses what the record does not
 cover, and it cannot open an email until someone approves.
 
-A question goes to the answers in `portfolio/answers.py` first, and one message can get several of them. If none fits, the agent looks
-for proof of the skill it names, then for a sentence that covers it. Failing that, it says so and offers the nearest questions it can
-answer. `tests/recruiter_questions.txt` holds 1,001 ways of asking, each with the kind of answer it must get.
+A question goes to the answers in `portfolio/answers.py` first, and one message can get several of them. Patterns settle most of it. For
+wording nobody expected, a table of what words mean and a small classifier choose the answer (`runtime/meaning.py`). It learned from
+`data/recruiter_questions.txt`: 1,805 ways recruiters ask, each with what must come back, and the tests ask every one. Of the 122 in
+`tests/unseen_questions.txt`, which it has never been shown, it gets about 70% right and puts the right question one click away for another
+14%. If nothing fits, the agent looks for proof of the skill a question names, then for a sentence that covers it. Failing that, it says so.
 
 **Python in the browser** is CPython compiled to WebAssembly by [Pyodide](https://pyodide.org), loaded from a CDN when a visitor gets
 close to the agent. If it cannot start, recorded runs of the same code play instead, and the page says so. Some hosts only let a page
@@ -134,6 +138,7 @@ npx esbuild tools/three_entry.js --bundle --minify --format=iife --global-name=T
 
 ## Credits
 
-Three.js (MIT), Mona Sans and Geist Mono (SIL Open Font License), Blender (used to model, GPL), Pyodide (MPL 2.0).
+Three.js (MIT), Mona Sans and Geist Mono (SIL Open Font License), Blender (used to model, GPL), Pyodide (MPL 2.0), and
+potion-base-8M by MinishLab (MIT) for what words mean.
 The laptop, the cube, the groceries and the places are invented and carry no brand marks. Demos use simulated data. No employer code or
 data is included.

@@ -110,10 +110,11 @@
   const from = c => { if (!c.title) return null; if (!c.href || c.href === '#contact') return el('span', { class: 'from' }, c.title); const a = cite(c.href, c.title); a.className = 'from'; return a; };      // my own answers have nothing to look up
   function answer(run, q, live, ms) {
     const a = run.answer, list = el('ol', { class: 'route' }), r = route(list, ['search', 'answer', 'verify']);
-    const lines = a.citations.map(c => el('p', {}, c.lead ? el('b', {}, `${c.lead} `) : null, c.quote, ' ', from(c)));
+    const several = a.citations.length + a.missing.length > 1;      // then each answer says which question it belongs to
+    const lines = a.citations.map(c => el('p', {}, several && c.ask ? el('span', { class: 'asked' }, c.ask) : null, c.lead ? el('b', {}, `${c.lead} `) : null, c.quote, ' ', from(c)));
     const missing = a.missing.map(m => el('p', {}, el('b', {}, `No ${m.label} on my record.`), ...(!m.closest ? [] : a.citations.some(c => c.quote === m.closest.quote) ? [` The closest is ${m.closest.label}.`] : [` The closest is ${m.closest.label}: ${m.closest.quote} `, from(m.closest)])));
     const none = a.refused ? [el('p', {}, a.about ? `I found nothing about ${a.about} on my record, and the agent won't guess.` : "My record doesn't cover that, and the agent won't guess.")] : [];
-    const near = a.refused && a.near && a.near.length ? el('div', { class: 'near' }, el('p', { class: 'note' }, 'Closest questions I have answered:'), el('div', { class: 'chips' }, a.near.map(chip))) : null;
+    const near = a.near && a.near.length ? el('div', { class: 'near' }, el('p', { class: 'note' }, a.refused ? 'Closest questions I have answered:' : 'If you meant something else:'), el('div', { class: 'chips' }, a.near.map(chip))) : null;
     said.replaceChildren(
       el('div', { class: 'said' }, lines, missing, none, a.refused || a.citations.some(c => c.email) ? el('div', { class: 'row' }, write(q)) : null, near),
       el('div', {}, list, el('p', { class: 'note', style: 'margin:16px 0 8px' }, live ? `Answered in ${Math.round(ms)} ms on your machine.` : 'Answered ahead of time, by the same agent.'), trail(run.trail)));

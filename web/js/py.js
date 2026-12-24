@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   // {base, own, bytes, lock}: a CDN, or the site's own python/ folder when tools/python_runtime.py has filled it
-  const SOURCE = Object.assign({}, window.SITE.python, { base: new URL(window.SITE.python.base, document.baseURI).href });
+  const SOURCE = Object.assign({}, window.SITE.python, { base: new URL(window.SITE.python.base, document.baseURI).href, meaning: new URL('data/meaning.bin', document.baseURI).href });
 
   // this function's source becomes the worker; it shares nothing with the page
   function worker() {
@@ -44,9 +44,11 @@
       py.runPython('import importlib; importlib.invalidate_caches()');
     }
     async function boot({ files, documents }) {
+      // the table that helps the agent with wording nobody expected; it still answers without it
+      const meaning = self.fetch(source.meaning).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
       await start();
-      const root = '/home/pyodide/site/';
-      put(py.FS, root, files);
+      const root = '/home/pyodide/site/', table = await meaning;
+      put(py.FS, root, files); if (table) put(py.FS, root, { 'meaning.bin': new Uint8Array(table) });
       py.runPython(`import sys; sys.path.insert(0, ${JSON.stringify(root)})`);
       page = py.pyimport('page');
       say('ready', { about: JSON.parse(page.start(documents, text => say('event', { event: JSON.parse(text) }))) });

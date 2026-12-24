@@ -103,7 +103,7 @@ def agent() -> Markup:
                 ),
                 h.div(
                     h.form(h.label("Ask about my work", for_="question", cls="vh"),
-                           h.div(h.input(type_="text", id="question", autocomplete="off", maxlength="400", placeholder="Ask several things at once if you like"), h.button("Ask", type_="submit", cls="btn main"), cls="ask"),
+                           h.div(h.input(type_="text", id="question", autocomplete="off", maxlength="1200", placeholder="Ask several things at once if you like"), h.button("Ask", type_="submit", cls="btn main"), cls="ask"),
                            h.div(id="suggested", cls="chips"), id="ask-form"),
                     h.div(id="ask-out", cls="answer", aria_live="polite"),
                     h.details(h.summary("Every question I've answered"), h.div(id="answered", cls="answered"), cls="more-questions"),

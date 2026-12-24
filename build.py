@@ -99,9 +99,10 @@ def runtime_files() -> dict[str, str]:
 
 def python_source() -> dict:
     """Where the browser gets Python: the site's own folder if there is one, otherwise the CDN."""
+    table = (RUNTIME / "meaning.bin").stat().st_size
     if not (PYTHON / "about.json").is_file():
-        return CDN
-    size = sum((PYTHON / name).stat().st_size for name in ("pyodide.asm.wasm", "library.json", "_sqlite3.wasm"))
+        return {**CDN, "bytes": CDN["bytes"] + table}
+    size = table + sum((PYTHON / name).stat().st_size for name in ("pyodide.asm.wasm", "library.json", "_sqlite3.wasm"))
     return {"base": "python/", "own": True, "bytes": size, **json.loads((PYTHON / "about.json").read_text(encoding="utf-8"))}
 
 
@@ -209,6 +210,8 @@ def build(url: str = "") -> dict:
         shutil.copytree(WEB / folder, DIST / folder, dirs_exist_ok=True)
     (DIST / "data").mkdir(exist_ok=True)
     payload = script_json(site_data())
+    for name in ("meaning.bin", "meaning.LICENSE.txt"):
+        shutil.copy2(RUNTIME / name, DIST / "data" / name)
     (DIST / "data" / "site.js").write_text(f"window.SITE={payload};\n", encoding="utf-8")
     (DIST / "data" / "projects.js").write_text(f"window.PROJECTS={script_json(recorded())};\n", encoding="utf-8")
     html = page(url)

@@ -6,8 +6,9 @@ from pathlib import Path
 import boot  # noqa: F401
 import pytest
 from navigator import Navigator, read_posting
+from questions import Questions
 
-from portfolio.answers import ANSWERS, OPEN, TOPICS
+from portfolio.answers import ANSWERS, OPEN, TOPICS, recruiters
 from portfolio.content import PROJECTS, WORDS, Newer
 from portfolio.corpus import documents
 from portfolio.recordings import SAMPLE_POST
@@ -22,18 +23,6 @@ def nav(tmp_path):
     return Navigator(documents(KNOWN), db_path=str(tmp_path / "agent.db"))
 
 
-QUESTIONS = Path(__file__).parent / "recruiter_questions.txt"
-
-
-def recruiter_questions():
-    want = ""
-    for line in QUESTIONS.read_text(encoding="utf-8").splitlines():
-        if line.startswith("["):
-            want = line.strip("[]")
-        elif line and not line.startswith("#"):
-            yield want, line
-
-
 def came_back(answer):
     """What an answer was made of, in the words of recruiter_questions.txt."""
     repos = {p.repo for p in (*PROJECTS, *KNOWN)}
@@ -42,9 +31,9 @@ def came_back(answer):
 
 
 def test_recruiters_get_the_right_answer(nav):
-    """About a thousand questions, in plain, rushed and misspelled English."""
+    """Every known question, in plain, rushed and misspelled English."""
     asked, wrong = 0, []
-    for want, question in recruiter_questions():
+    for want, question in recruiters():
         asked += 1
         run = nav.ask(question)
         got = came_back(run["answer"])
@@ -56,7 +45,30 @@ def test_recruiters_get_the_right_answer(nav):
             right = got == sorted(set(want.split("+")))
         if not right or run["checked"]["passed"] != run["checked"]["quotes"]:
             wrong.append(f"[{want}] {question} -> {got}")
-    assert asked > 900 and not wrong, "\n".join(wrong)
+    assert asked > 1700 and not wrong, "\n".join(wrong)
+
+
+def test_most_questions_nobody_expected_are_answered_or_one_click_away(nav):
+    """Questions kept apart from everything the agent learned from. Half are easy, and some would puzzle a person."""
+    ask, want, asked, right, close = {a.id: a.ask for a in ANSWERS}, "", 0, 0, 0
+    known = {q for _, q in recruiters()}
+    for line in (Path(__file__).parent / "unseen_questions.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            want = line.strip("[]")
+        elif line and not line.startswith("#"):
+            assert line not in known, f"the agent has been shown this one: {line}"
+            answer = nav.ask(line)["answer"]
+            asked, hit = asked + 1, set(want.split("+")) <= set(came_back(answer))
+            right, close = right + hit, close + (not hit and ask.get(want) in (answer.get("near") or []))
+    assert asked > 100 and right / asked > .65 and (right + close) / asked > .8, (asked, right, close)
+
+
+def test_the_listed_questions_do_not_need_the_word_table(nav):
+    """A visitor's browser may not get it."""
+    nav.record.questions = Questions(nav.record.answers, [c.text for c in nav.record.chunks])
+    for a in ANSWERS:
+        if a.topic:
+            assert a.id in came_back(nav.ask(a.ask)["answer"]), a.ask
 
 
 def test_every_question_on_the_page_gets_its_own_answer(nav):

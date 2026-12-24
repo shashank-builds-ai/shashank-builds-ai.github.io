@@ -31,7 +31,7 @@ RECORD = documents()
 
 
 class Question(BaseModel):
-    question: str = Field(min_length=1, max_length=400)
+    question: str = Field(min_length=1, max_length=1200)
 
 
 class Posting(BaseModel):

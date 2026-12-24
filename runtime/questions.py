@@ -6,8 +6,8 @@ There is no language model here either. A question goes through three steps:
             the same thing become one word, and small typing mistakes are put right
   pattern   an answer can name a pattern that settles it, such as a visa type or a notice period.
             One message often asks several things, so several answers can come back
-  compare   if no pattern fits, the question is compared with the wordings kept beside each answer.
-            Rare words count for more than common ones, and a weak match is no match
+  meaning   if no pattern fits, a small classifier says which answer the wording is closest to (meaning.py).
+            Without its table, the question is compared with the wordings kept beside each answer instead
 """
 
 from __future__ import annotations
@@ -15,9 +15,18 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+
+from meaning import Meaning
 
 _WORD = re.compile(r"[a-z0-9+#]+(?:'[a-z]+)?")
+# what a recruiter says about their own side, what is addressed to me, and what only makes sense with the sentence before
+_OURS = re.compile(r"(?:(?:hi|hello|hey|dear|good \w+)\b[^,.!?]*[,.!] *)?(?:i|we|my|our|one of|this|the|it|there|hope|currently)\b")
+_MINE = re.compile(r"\byou(?:r|rs|rself)?\b(?! (?:are |is )?(?:doing )?well\b)|\bplease\b|\bkindly\b|\?\s*$")
+_KIND = re.compile(r"\b(?:came across|found|saw|seen|read|review\w*|look\w* at|impressed|love[ds]?|like[ds]?|enjoy\w*|based on)\b.{0,40}\byour (?:\w+ )?(?:profile|resume|cv|background|site|website|portfolio|page|work|experience|projects?)\b(?:(?!\byou)[^?])*$")
+_BACK = re.compile(r"\b(?:that|this(?! (?:week|month|year|morning|afternoon|evening)\b)|it|there|those|thoughts|interest\w*|interested|ok(?:ay)?|feasible|possible|doable|problem|workable)\b")
+_ENDS = re.compile(r"(?<=[.!?])\s+")
+_PARTS = re.compile(r"[?!;,]+|\.(?= |$)|\b(?:also|and)\b")
 _COMMON = frozenset(
     "a about an and any are as at be been by can could did do does doing for from get give got had has have how i if in into is it its just "
     "kind know let like many may me might more much my no not of ok on one or our please say share should so some tell than thanks that the their "
@@ -80,9 +89,11 @@ def slips(a: str, b: str, most: int) -> int:
 class Questions:
     """My prepared answers, indexed by the ways people ask for them."""
 
-    ENOUGH = .56        # how alike a question and a wording must be
+    ENOUGH = .56                    # how alike a question and a wording must be
+    LIKELY, CLEAR, SURE, DOUBT = .2, .4, .5, .12          # chance enough to answer; to answer one part of a message; to overrule a pattern; and how little that pattern must have
 
-    def __init__(self, answers: Iterable[dict], known: Iterable[str] = ()) -> None:
+    def __init__(self, answers: Iterable[dict], known: Iterable[str] = (), meaning: Meaning | None = None) -> None:
+        self.meaning = meaning
         self.answers = list(answers)
         self.by_id = {a["id"]: a for a in self.answers}
         self.patterns = [(a, re.compile(a["when"])) for a in self.answers if a.get("when")]
@@ -94,6 +105,7 @@ class Questions:
         # every word the agent has seen, so that a slip of the finger can be told from a new word
         self.known = set(self.weight) | set(_COMMON) | {w for text in known for w in _WORD.findall(text.lower())}
         self.known |= {w for a in self.answers for w in re.findall(r"[a-z]{4,}", re.sub(r"\\[a-zA-Z]", " ", a.get("when", "")))}
+        self._real = self.known | set(meaning.rows if meaning else ())          # a real word is never a slip of the finger
         self._long: dict[str, list[str]] = {}
         for w in sorted(w for w in self.known if len(w) >= 5 and w.isalpha()):
             self._long.setdefault(w[0], []).append(w)
@@ -103,7 +115,7 @@ class Questions:
         out, spots, size, last = [], [], 0, 0
         for match in _WORD.finditer(text):
             word = match[0]
-            if len(word) < 5 or word in self.known or not word.isalpha() or (word.endswith("s") and word[:-1] in self.known):
+            if len(word) < 5 or word in self._real or not word.isalpha() or (word.endswith("s") and word[:-1] in self._real):
                 continue
             most = 1 if len(word) < 10 else 2               # people get the first letter right
             found = min(((slips(word, w, most), abs(len(w) - len(word)), w) for w in self._long.get(word[0], ())), default=(9, 0, ""))
@@ -119,8 +131,17 @@ class Questions:
         """Every answer whose pattern fits, in the order the question asks for them."""
         hits = [(m.start(), i, a) for i, (a, p) in enumerate(self.patterns) if (m := p.search(text))
                 and (spots is None or any(m.start() < end and start < m.end() for start, end in spots))]
-        there = {a["id"] for _, _, a in hits}
-        kept = [(at, i, a) for at, i, a in hits if not there & set(a.get("under", ()))]
+        there = {a["id"]: i for _, i, a in hits}
+        kept = []
+        for at, i, a in hits:
+            over = [there[x] for x in a.get("under", ()) if x in there]
+            if over and a.get("again"):             # asked for twice, as in "current and expected salary": look past the first
+                rest = text
+                for x in over:
+                    rest = self.patterns[x][1].sub(" ", rest)
+                over = () if self.patterns[i][1].search(rest) else over
+            if not over:
+                kept.append((at, i, a))
         if any(not a.get("broad") for _, _, a in kept):
             kept = [k for k in kept if not k[2].get("broad")]
         elif kept:
@@ -130,7 +151,7 @@ class Questions:
     @staticmethod
     def apart(text: str, projects: list[dict]) -> tuple[str, bool]:
         """What a message asks besides the projects it names, and whether a project comes first."""
-        parts = [p.strip() for p in re.split(r"[?!;,]+|\.(?= |$)|\b(?:also|and)\b", text) if p.strip()]
+        parts = [p.strip() for p in _PARTS.split(text) if p.strip()]
         named = [any(re.search(rf"\b(?:{a['called']})\b", p) for a in projects) for p in parts]
         return ", ".join(p for p, mine in zip(parts, named) if not mine), not parts or named[0]
 
@@ -152,8 +173,11 @@ class Questions:
                     best, score = answer, alike
         return best, score
 
-    def near(self, text: str, count: int = 3) -> list[str]:
-        """The questions on the list that come nearest, for when nothing fits."""
+    def near(self, typed: str, text: str, count: int = 3, but: Iterable[str] = ()) -> list[str]:
+        """The questions on the list that come nearest, for when nothing fits, or when the answer was a guess."""
+        if self.meaning:
+            likely = [self.by_id[label] for label, chance in self.meaning.rank(typed, text)[:8] if chance > .03 and label in self.by_id and label not in but]
+            return [a["ask"] for a in likely if a.get("topic")][:count]
         asked, scores = frozenset(words(text)), {}
         for answer, wording in self.wordings:
             shared = sum(self.weight[w] ** 2 for w in asked & wording)
@@ -161,17 +185,66 @@ class Questions:
                 scores[answer["ask"]] = max(scores.get(answer["ask"], 0.0), shared / math.sqrt(sum(self.weight[w] ** 2 for w in wording)))
         return sorted(scores, key=lambda q: -scores[q])[:count]
 
-    def find(self, question: str) -> tuple[list[dict], str, bool]:
-        """The answers that fit, the question as the agent read it, and whether a pattern settled it."""
+    def split(self, message: str) -> tuple[str, str]:
+        """What a message asks me, and what it says about the writer's own side: "I have a hybrid role in Dallas. Your rate?"
+        All of it is the question if nothing else would be left, or if what is left points back at the rest."""
+        parts = [p for p in _ENDS.split(message.strip()) if p]
+        aside = [p for p in parts if _KIND.search(tidy(p)) or (_OURS.match(tidy(p)) and not _MINE.search(tidy(p)))]
+        asks = " ".join(p for p in parts if p not in aside)
+        if not aside or not asks or _BACK.search(tidy(asks)) or not self.matching(tidy(asks)):
+            return message, ""
+        return asks, " ".join(aside)
+
+    def fitting(self, text: str) -> list[dict]:
+        """The answers whose patterns fit. A long message is read one sentence at a time, so that one sentence cannot hide
+        what another asks, and a greeting is only answered when there is nothing else."""
+        found, sentences = [], [s for s in _ENDS.split(text) if s]
+        for sentence in sentences if len(sentences) > 1 and len(text) > 120 else ():
+            found += [a for a in self.matching(sentence) if not a.get("broad") and a not in found]
+        found = found or self.matching(text)
+        return [a for a in found if not a.get("alone")] or found
+
+    def unsaid(self, text: str, found: list[dict]) -> list[dict]:
+        """In a message with several parts, what the parts no pattern fits are asking for, where that is clear."""
+        parts = [p.strip() for p in _PARTS.split(text) if len(p.split()) > 2]
+        more = []
+        for part in parts if len(parts) > 1 else ():
+            if not self.matching(part):
+                top, most = self.meaning.rank(part, part)[0]
+                if most >= self.CLEAR and top in self.by_id and self.by_id[top]["apart"] and self.by_id[top] not in found + more:
+                    more.append(self.by_id[top])
+        return more
+
+    def chance(self, typed: str, text: str, answer: str) -> float:
+        """How likely it is that a question asks for one answer, going by its meaning."""
+        return dict(self.meaning.rank(typed, text)).get(answer, 0.0) if self.meaning else 0.0
+
+    def find(self, message: str, skilled: Callable[[str], bool] = lambda text: False) -> tuple[list[dict], str, str, bool]:
+        """The answers that fit; the question, as typed and as the agent read it; and whether a pattern settled it. `skilled`
+        says whether a text names a skill: then the proof of that skill is a better answer than a similar question."""
+        question, aside = self.split(message)
+        found, text, sure = self.settle(question, skilled)
+        return found + [a for a in self.matching(tidy(aside)) if a.get("terms") and a not in found], question, text, sure
+
+    def settle(self, question: str, skilled: Callable[[str], bool]) -> tuple[list[dict], str, bool]:
         text = tidy(question)
         right, spots = self.spell(text)
-        found = self.matching(text)
+        found = self.fitting(text)
         if spots:                                   # a corrected word may ask for something more, never for something else
             more = self.matching(right, spots)
             sharp = [a for a in found if not a.get("broad")]
             found = sharp + [a for a in more if a not in sharp and (not sharp or not a.get("broad"))] or found
             text = right
+        if not self.meaning:
+            best, score = (None, 0.0) if found or skilled(text) else self.closest(text)
+            return found or ([best] if best and score >= self.ENOUGH else []), text, bool(found)
+        ranked = self.meaning.rank(question, text)
+        chance, (top, most) = dict(ranked), ranked[0]
+        guess = [self.by_id[top]] if top in self.by_id else []
+        overruled = lambda label: top != label and most >= self.SURE and chance.get(label, 0.0) < self.DOUBT
         if found:
-            return found, text, True
-        best, score = self.closest(text)
-        return ([best] if best and score >= self.ENOUGH else []), text, False
+            fooled = len(found) == 1 and overruled("project" if "called" in found[0] else found[0]["id"]) and (guess or (top == "skill" and skilled(text)))
+            return (guess, text, False) if fooled else (found + self.unsaid(text, found), text, True)
+        if skilled(text) and not overruled("skill"):
+            return [], text, False
+        return self.unsaid(text, []) or (guess if most >= self.LIKELY else []), text, False

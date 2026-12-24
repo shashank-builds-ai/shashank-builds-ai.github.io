@@ -1,0 +1,192 @@
+# Questions the agent was never shown: not in data/recruiter_questions.txt, and nobody tuned a pattern to them.
+# They say how it does on wording that is new to it. Keep them out of the training.
+
+[visa]
+Will you be needing the company to sponsor you at any point?
+Before we go further, what's your employment eligibility?
+Does he come with visa baggage?
+Are you allowed to take a job with any US company?
+Is there an expiry on your right to work?
+[start]
+Assuming all goes well, when are you sitting at your desk here?
+How much time do you owe your current company?
+Would the first week of February suit you for a kick-off?
+Are you able to jump in right away?
+[salary]
+What do you have in mind money wise?
+Is 170 base in the right ballpark?
+What figure should I give the client?
+I need a rate from you before I submit
+[setup]
+Would you make the trip to the office every day?
+Is the team allowed to see you in person sometimes?
+How do you feel about working from a desk in Manhattan?
+[relocate]
+The role sits in Charlotte. Can you make that work?
+Would you leave New York for the right job?
+Is moving house on the cards for you?
+[where]
+Which part of New York are you in?
+Where will you be dialing in from?
+[contract]
+Would you consider a fixed term role?
+Does it have to be permanent?
+Are you fine being a contractor?
+[why]
+What got you thinking about a change?
+Is something wrong at your present company?
+What's the push factor here?
+[looking]
+What would get you excited about a new job?
+If you could write your own job description, what would it say?
+What roles shall I shortlist for you?
+[employed]
+Where are you working these days?
+Do you currently hold a position somewhere?
+[contact]
+How can I get in contact with him directly?
+What's the right address for sending an offer?
+[phone]
+Mind sharing your mobile?
+[talk]
+Would you have a few minutes to speak with me tomorrow?
+Can I grab thirty minutes with you on Monday?
+What's a good slot for a first round?
+[resume]
+Is there a resume I can print?
+Please forward your most recent CV
+[about]
+Tell me in short who I'm dealing with
+How would you sum up your professional life?
+Kindly introduce yourself
+[years]
+How far along are you in your career?
+What's your overall IT experience?
+[companies]
+Which employers have you had so far?
+Have you done time at a big name company?
+[break]
+I notice nothing on your resume for part of 2023 and 2024. Why?
+What kept you busy between your second and third job?
+[results]
+What did your work actually change for the business?
+Can you quantify your impact?
+[walmart]
+What's your part in the Walmart project?
+Tell me more about what you're doing for the stores
+[google]
+How were you involved in Google Maps?
+What was your job when you were with Google?
+[microsoft]
+What did a normal day look like at Microsoft?
+[hire]
+If I put three candidates forward, why should you be one?
+What's in it for us if we pick you?
+[strengths]
+What are you better at than most engineers?
+What's your strongest area?
+[weaknesses]
+What part of this job would be hard for you?
+Which tools are you not familiar with?
+What would you improve about yourself?
+[achievement]
+What's one thing you did that you still brag about?
+[challenge]
+What's the messiest system you had to change?
+Tell me about a time a technical problem had you stuck
+[lead]
+Have you been in charge of a team?
+Can you take the lead on something?
+[team]
+How do you like to work with others?
+[customers]
+Would you be happy being the face of the company at a client?
+Have you ever had to run a workshop with users?
+[explain]
+How would you explain RAG to my mother?
+How do you deal with managers who don't get tech?
+[pressure]
+What do you do when everything is on fire?
+How do you juggle competing deadlines?
+[learning]
+What was the last thing you taught yourself?
+[future]
+Five years down the road, what are you doing?
+[fit]
+Does your profile suit the job I'm hiring for?
+Can you check my job description?
+[stack]
+Which technologies do you feel at home with?
+[languages]
+What programming languages are you good at?
+[databases]
+Which databases have you put into production?
+[ml]
+Have you done real machine learning in a job?
+[llm]
+Have you done anything with ChatGPT style models at work?
+[agents]
+Have you shipped anything agentic?
+[rag]
+Can you make an LLM answer from our own files?
+[evals]
+How do you prove an AI system works?
+[production]
+Has a model of yours ever been used by actual people?
+[pipelines]
+Have you moved large amounts of data between systems?
+[tests]
+How much of your code is covered by tests?
+[scale]
+How much traffic did your systems take?
+[degree]
+Which university awarded your masters?
+[certs]
+Have you passed any industry exams?
+[projects]
+Got any code I can look over?
+What have you made for fun?
+[bot]
+Is there a human on the other end?
+Did an AI write this?
+[privacy]
+Will my questions be stored anywhere?
+[travel]
+Could you spend a week a month at a client site?
+[references]
+Do you have people who would recommend you?
+[offers]
+Am I competing with other companies for you?
+[pay-now]
+What's your salary at the moment?
+[spoken]
+Are you comfortable speaking English on the phone?
+[shifts]
+Would you support production over the weekend?
+[hobbies]
+What do you get up to after hours?
+[story]
+Tell me about a time things went badly with a colleague
+[coding-test]
+Are you happy to do a technical assignment?
+[skill]
+Is he hands on with Python?
+Any experience in data modelling with Liquibase or similar?
+Have you used Azure Data Explorer?
+Do you have FastAPI on your resume?
+How about Kubernetes, have you used it?
+[gap]
+Has he got any Kafka?
+Do you know your way around Terraform?
+Is Spark something you've used?
+[no]
+What time does the store close?
+Can you do my taxes?
+How tall is the Eiffel tower?
+[start+visa]
+What's your visa type and when can you start?
+Two quick things: do you need sponsorship, and what's your notice period?
+[salary+setup]
+What are your salary expectations and would you come into the office?
+[relocate+start]
+Can you relocate to Chicago, and how soon could you join?

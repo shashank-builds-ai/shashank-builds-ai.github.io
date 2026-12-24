@@ -288,7 +288,7 @@ blockquote cite{display:block;font-style:normal;font-weight:560;margin-top:6px}
 .chips button:hover{background:var(--ink);color:var(--panel)}
 .answer{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:26px clamp(26px,4vw,70px);margin-top:32px;transition:opacity .25s}
 .said p{font:var(--lead);font-size:clamp(1.2rem,1.55vw,1.6rem);line-height:1.42;letter-spacing:-.014em}.said p+p{margin-top:18px}.said b{font-weight:600}.said .from{font:var(--small);font-weight:540;white-space:nowrap;color:var(--soft)}.said a.from{color:var(--ink)}
-.said .row{margin-top:20px}.near{margin-top:26px}.said .near .note{font:var(--small);letter-spacing:0}.near .chips{margin-top:10px}
+.said .asked{display:block;font:var(--small);letter-spacing:0;color:var(--soft);margin-bottom:3px}.said .row{margin-top:20px}.near{margin-top:26px}.said .near .note{font:var(--small);letter-spacing:0}.near .chips{margin-top:10px}
 .more-questions{margin-top:clamp(26px,3vw,40px);border-top:1px solid var(--line);padding-top:16px}
 .more-questions summary{cursor:pointer;font-weight:560;padding:8px 0;width:max-content;max-width:100%}
 .answered{columns:3;column-gap:clamp(24px,3vw,48px);margin-top:14px}

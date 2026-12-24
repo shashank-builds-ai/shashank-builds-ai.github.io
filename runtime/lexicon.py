@@ -43,10 +43,10 @@ SKILLS: tuple[Skill, ...] = (
     S("KQL", _w("kql", "kusto")),
     S("R", r"\b(?-i:R)\b(?=,|\)|/|\?|$| or | and | programming| language)", r"\band R\b"),
     S("C++", r"(?<![a-z0-9])c\+\+"),
-    S("Go", r"\bgolang\b|\b(?-i:Go)\b(?=[,;)/?]|\.?$| or | and | a plus| is a| experience| preferred| programming)", r"\bgolang\b", closest="Java"),
+    S("Go", r"\bgolang\b|\b(?-i:Go)\b(?=[,;)/?]|\.?$| or | and | a plus| is a| experience| preferred| programming)|\bgo (?:experience|developer|programming|language|services?|code)\b", r"\bgolang\b", closest="Java"),
     S("Rust", _w("rust")),
     S("Scala", _w("scala"), closest="Java"),
-    S("TypeScript or JavaScript", _w("typescript", "javascript", r"react(?:\.js)?", r"next\.js", r"node(?:\.js)?")),
+    S("TypeScript or JavaScript", _w("typescript", "javascript", r"(?<!you )(?<!to )(?<!would )(?<!they )react(?:\.js)?(?! (?:to|when|if|under|like|in a|well)\b)", r"next\.js", r"node(?:\.js)?")),
     # ---- models and LLMs
     S("Large language models", _w("llms?", "large language models?", "foundation models?", "genai", "generative ai", "gpt(?:-?\\d\\w?)?"), r"\bLLMs?\b|large language model"),
     S("Agents", _w("agents?", "agentic", "multi-agent", "tool[- ]calling", "function[- ]calling", "autonomous workflows?"), r"\bagents?\b|tool calling", prefer="agent-orchestration-system"),

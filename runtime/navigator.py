@@ -31,6 +31,7 @@ from rag_hybrid.answering import split_sentences
 from rag_hybrid.tokenize import tokenize
 
 from lexicon import ALIAS, ASK_PATTERNS, BY_LABEL, PRODUCTS, SKILLS, Skill
+from meaning import Meaning
 from questions import Questions
 
 EMAIL = "shashank.n.aiml@gmail.com"
@@ -45,7 +46,7 @@ FILLER = frozenset(
 )
 # words that turn up in the record but never say what a question is about
 VAGUE = frozenset("run runs running team teams market markets report reports version second person people time times day days week weeks number numbers list open read set call name long level line state case cost order orders "
-                  "store stores change changes work works real live life early free wrong right best good big great whole full small every single make made take takes give giving need needs want ask asks answer answers question".split())
+                  "store stores change changes work works real live life early free wrong right best good big great whole full small every single make made take takes give giving need needs want ask asks answer answers question questions".split())
 # words people use for things the record calls something else
 SYNONYMS = {
     "degree": "degree master science", "education": "degree master science", "study": "degree master science",
@@ -73,7 +74,7 @@ class Record:
         self.said = {c.source: c for c in cut(self.answers)}                        # what I have written myself
         self.retriever = HybridRetriever(self.chunks, candidate_pool=24)
         self.vocabulary = {w for c in self.chunks for w in tokenize(c.text)}
-        self.questions = Questions(self.answers, [d["text"] for d in documents] + [s.asks for s in SKILLS])
+        self.questions = Questions(self.answers, [d["text"] for d in documents] + [s.asks for s in SKILLS], Meaning.load())
 
     def uses(self, word: str) -> bool:
         stem = word[:-1] if len(word) > 4 and word.endswith("s") else word
@@ -93,7 +94,7 @@ class Record:
     def answer(self, id_: str) -> dict:
         """One of my own answers, whole, as a quote like any other."""
         doc = next(d for d in self.answers if d["id"] == id_)
-        return {**self.cite(self.said[doc["source"]], doc["say"], "answer"), "id": id_, "open": bool(doc.get("open")), "email": bool(doc.get("email"))}
+        return {**self.cite(self.said[doc["source"]], doc["say"], "answer"), "id": id_, "open": bool(doc.get("open")), "email": bool(doc.get("email")), "ask": doc["ask"] if doc["topic"] else ""}
 
     def prove(self, skill: Skill, inside: str = "") -> dict | None:
         """The best verbatim sentence for a skill: a job first, a list last."""
@@ -298,7 +299,7 @@ class Navigator:
         return self._report(run, board, trail)
 
     def ask(self, question: str) -> dict:
-        board = {"mode": "ask", "question": question[:400], "draft": lambda: ""}
+        board = {"mode": "ask", "question": question[:1200], "draft": lambda: ""}
         orch, trail = self._orchestrator(board)
         run = orch.advance(orch.create_run(question[:200] or "?").id)
         return self._report(run, board, trail)
@@ -412,10 +413,8 @@ class Navigator:
 
     # -- tools: answering a question ------------------------------------------
     def _search_question(self) -> str:
-        found, text, sure = self.record.questions.find(self.board["question"])
-        if not sure and any(k.asked_in(text) for k in SKILLS):
-            found = []                                          # a named skill says more than a similar sentence
-        self.board["found"], self.board["text"] = found, text
+        found, typed, text, sure = self.record.questions.find(self.board["question"], lambda text: any(k.asked_in(text) for k in SKILLS))
+        self.board |= {"found": found, "typed": typed, "text": text, "guessed": bool(found) and not sure}
         terms = [w for w in tokenize(text) if w not in FILLER and not w.isdigit()]
         query = " ".join(SYNONYMS.get(w, w) for w in terms)
         self.board["query"], self.board["terms"] = query, terms
@@ -433,7 +432,7 @@ class Navigator:
         text, found, record = self.board["text"], self.board["found"], self.record
         parts: list[dict] = []
         missing: list[dict] = []
-        typed = self.board["question"]
+        typed = self.board["typed"]
         named = sorted((a for a in found if "called" in a), key=lambda a: (re.search(rf"\b(?:{a['called']})\b", text) or re.search("$", text)).start())[:3]
         if named:                                               # a project introduces itself, and the rest of the message still counts
             rest, first = record.questions.apart(text, named)
@@ -456,7 +455,7 @@ class Navigator:
             asked = []
         if len(found) == 1 and found[0]["id"] in ROLES and not re.search(r"\byour?\b", text):
             own = set(re.findall(r"[a-z]+", re.sub(r"\\[a-zA-Z]", " ", found[0]["when"]))) | {"detail", "details", "job", "role", "responsibilities", "team"}
-            if any(w not in own for w in self.board["terms"]):
+            if any(w not in own for w in self.board["terms"]) and record.questions.chance(typed, text, found[0]["id"]) < Questions.LIKELY:
                 found = []                                      # it names a company, but it is not about me
         for one in found[:6]:
             parts.append(record.answer(one["id"]))
@@ -497,7 +496,8 @@ class Navigator:
             if part["quote"] not in {u["quote"] for u in unique}:
                 unique.append(part)
         self.board["answer"] = {"refused": not unique and not missing, "reason": reason, "citations": unique, "missing": missing,
-                                **({"about": self._about(), "near": record.questions.near(text)} if not unique and not missing else {})}
+                                **({"about": self._about(), "near": record.questions.near(typed, text)} if not unique and not missing
+                                   else {"near": record.questions.near(typed, text, 2, [a["id"] for a in found])} if self.board["guessed"] and found else {})}
         if not unique:
             return "Nothing on that" if not missing else f"No {_join([m['label'] for m in missing], 'or')} on my record"
         mine = sum(p["status"] == "answer" for p in unique)
@@ -509,7 +509,7 @@ class Navigator:
         if not asked:
             return ""
         thing = " ".join(asked[1].split()[:5]).strip(" .,;:!?\"'")
-        same = re.search(re.escape(thing), self.board["question"], re.I)
+        same = re.search(re.escape(thing), self.board["typed"], re.I)
         return (same[0] if same else thing) if thing and not re.fullmatch(r"(?:it|that|this|them|these|those|things?)", thing) else ""
 
 

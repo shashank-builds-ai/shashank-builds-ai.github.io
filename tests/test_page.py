@@ -224,4 +224,5 @@ def test_python_comes_from_the_cdn_unless_the_site_carries_it(tmp_path, monkeypa
     for name in ("pyodide.asm.wasm", "library.json", "_sqlite3.wasm"):
         (tmp_path / name).write_bytes(b"12345")
     (tmp_path / "about.json").write_text('{"lock": {}}')
-    assert build.python_source() == {"base": "python/", "own": True, "bytes": 15, "lock": {}}
+    table = (build.RUNTIME / "meaning.bin").stat().st_size
+    assert build.python_source() == {"base": "python/", "own": True, "bytes": table + 15, "lock": {}}
