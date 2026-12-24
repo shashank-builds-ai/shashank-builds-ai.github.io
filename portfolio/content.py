@@ -18,8 +18,8 @@ from pathlib import Path
 
 NAME = "Shashank Narayandas"
 ROLE = "AI/ML engineer"
-PLACE = "New York, NY"
-BIO = ("I'm an AI/ML engineer in New York, with five years at Walmart, Google and Microsoft. I built the event streaming behind "
+HEADLINE = "I build AI that runs in production."
+BIO = ("I'm an AI/ML engineer with five years at Walmart, Google and Microsoft. I built the event streaming behind "
        "Walmart's store orders in two countries, and raised Google Maps' lane-change recall by 20%.")
 EMAIL = "shashank.n.aiml@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/shashank-ai-ml/"

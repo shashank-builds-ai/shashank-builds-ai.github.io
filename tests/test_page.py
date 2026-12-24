@@ -12,7 +12,7 @@ import pytest
 
 import build
 from portfolio import tokens
-from portfolio.content import GITHUB, JOBS, LINKEDIN, NEWER, PROJECTS, SKILLS
+from portfolio.content import GITHUB, HEADLINE, JOBS, LINKEDIN, NEWER, PROJECTS, SKILLS
 from portfolio.markup import h
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,10 +126,42 @@ def test_every_scene_is_built_somewhere_and_the_cube_and_cover_have_a_still(html
 
 
 def test_no_maker_or_toy_is_named(html):
-    """The laptop and the cube are designs of their own, on a public page."""
+    """The chip and the cube are designs of their own, on a public page."""
     code = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "web" / "js").glob("*.js"))
     for text in (html, code, json.dumps(build.site_data())):
         assert not re.search(r"\b(apple|macbook|rubik)", text, re.I)
+
+
+def test_the_first_and_last_page_say_what_i_do_and_not_where_i_live(html):
+    page = build.page("https://shashank-builds-ai.github.io/")
+    first, last = html[html.index('id="top"'):html.index('id="walmart"')], html[html.index('id="contact"'):html.index("</main>")]
+    assert str(h.p(HEADLINE, cls="headline")) in first
+    for text in (page[:page.index("</head>")], first, last, (ROOT / "web" / "js" / "chip.js").read_text(encoding="utf-8")):
+        assert "New York" not in text
+
+
+def read_code(rows: list[int]) -> str:
+    """Read a 29 by 29 QR code (version 3, level M): undo the mask, walk the columns in pairs, and turn the bits into text."""
+    n = len(rows)
+    dark = [[row >> (n - 1 - x) & 1 for x in range(n)] for row in rows]
+    about = [dark[8][x] for x in (0, 1, 2, 3, 4, 5, 7, 8)] + [dark[y][8] for y in (7, 5, 4, 3, 2, 1, 0)]
+    about = int("".join(map(str, about)), 2) ^ 0b101010000010010
+    assert n == 29 and about >> 13 == 0                                   # level M
+    mask = (lambda x, y: (x + y) % 2, lambda x, y: y % 2, lambda x, y: x % 3, lambda x, y: (x + y) % 3, lambda x, y: (y // 2 + x // 3) % 2,
+            lambda x, y: x * y % 2 + x * y % 3, lambda x, y: (x * y % 2 + x * y % 3) % 2, lambda x, y: ((x + y) % 2 + x * y % 3) % 2)[about >> 10 & 7]
+    fixed = lambda x, y: x == 6 or y == 6 or (x < 9 and (y < 9 or y >= n - 8)) or (x >= n - 8 and y < 9) or (abs(x - 22) < 3 and abs(y - 22) < 3)
+    bits, up = "", True
+    for right in (*range(n - 1, 6, -2), 5, 3, 1):
+        for y in range(n - 1, -1, -1) if up else range(n):
+            bits += "".join(str(dark[y][x] ^ (mask(x, y) == 0)) for x in (right, right - 1) if not fixed(x, y))
+        up = not up
+    assert bits[:4] == "0100"                                             # plain bytes
+    return bytes(int(bits[12 + 8 * i:20 + 8 * i], 2) for i in range(int(bits[4:12], 2))).decode()
+
+
+def test_the_code_on_the_chip_opens_this_site():
+    rows = re.search(r"const CODE = '([0-9a-f ]+)'", (ROOT / "web" / "js" / "chip.js").read_text(encoding="utf-8"))[1]
+    assert read_code([int(row, 16) for row in rows.split()]) == "https://shashank-builds-ai.github.io/"
 
 
 def test_evidence_lists_the_current_job_first():

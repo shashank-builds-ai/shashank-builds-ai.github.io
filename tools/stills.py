@@ -11,18 +11,25 @@ from __future__ import annotations
 import argparse
 import asyncio
 import io
+import sys
 from pathlib import Path
 
 from PIL import Image
 from playwright.async_api import async_playwright
 
 HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from portfolio.content import HEADLINE, NAME  # noqa: E402
+
 PAGE = (HERE / "dist" / "index.html").as_uri() + "?scale=1"
 # how far into a project to stop, when half-way is not the best moment
 AT = {"walmart-start": .45, "walmart-rollout": .55, "walmart-secure": .75, "google-flume": .55}
 WORDS_OFF = "main,.bar,.beat,.beat *{visibility:hidden!important}.beat::before{display:none!important}"
-LAPTOP = """t => { const E = Engine, L = E.scenes.laptop; if (!L.ready) L.build(); L.wind(t * L.length, '#top .hello'); for (let i = 0; i < 40; i++) L.update(1 / 60, E.time += 1 / 60);
-    E.draw(L, null, 0, L.look); if (L.over) { const g = E.gl; g.setRenderTarget(null); g.autoClear = false; g.render(L.over, L.camera); g.autoClear = true; } E.gl.getContext().finish(); }"""
+# the cover: the chip with its lid coming off on the right, the name and the headline on the left
+CHIP = """([t, first, last, line]) => { const E = Engine, C = E.scenes.chip; if (!C.ready) C.build(); C.front(); C.state = 'open'; C.t = t; C.update(0, E.time);
+    C.camera.setViewOffset(E.W, E.H, -E.W * .228, -E.H * .03, E.W, E.H); E.draw(C, null, 0, C.look); E.gl.getContext().finish();
+    const n = document.createElement('div'); n.style.cssText = 'position:fixed;z-index:99;left:64px;top:50%;translate:0 -50%;color:#f4f6f7'; n.innerHTML = '<b style="display:block;font:600 68px/.98 var(--wide);letter-spacing:-.045em"></b><i style="display:block;font:normal 540 27px/1.35 var(--face);margin-top:24px;white-space:nowrap"></i>';
+    n.firstChild.append(first, document.createElement('br'), last); n.lastChild.textContent = line; document.body.append(n); }"""
 
 
 async def main(chrome: str, only: list[str]) -> None:
@@ -46,7 +53,7 @@ async def main(chrome: str, only: list[str]) -> None:
 
         if not only or "cover" in only:
             page = await open_page(1200, 630, 2)
-            await page.evaluate(LAPTOP, .6)
+            await page.evaluate(CHIP, [.80, *NAME.split(), HEADLINE])
             await save(page, "cover", (1200, 630), 90)
         page = await open_page(2560, 1440, 1)
         await page.evaluate("Show.begin()")

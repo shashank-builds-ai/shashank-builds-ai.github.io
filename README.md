@@ -2,15 +2,15 @@
 
 **[shashank-builds-ai.github.io](https://shashank-builds-ai.github.io/)**
 
-[![An open laptop on black, with my name on its screen](web/img/cover.jpg)](https://shashank-builds-ai.github.io/)
+[![An AI processor with its lid coming off, beside my name](web/img/cover.jpg)](https://shashank-builds-ai.github.io/)
 
-A portfolio that opens like a laptop. Click it and the lid lifts, the camera moves into the screen, and the page is a name on black.
-Scroll and the next page slides up over it: a store aisle. From there it is one film through three jobs, in the order of the resume:
+A portfolio that opens like a chip. Click the processor and its metal lid comes off, the camera drops to the silicon, and my name
+lights up in it. On the last page the lid comes back down. Scroll and the next page slides up over the first: a store aisle. From there it is one film through three jobs, in the order of the resume:
 Walmart, Google, Microsoft, with a scene for every project. Then an agent that answers what a recruiter asks and checks a job post
 against the record, a wall of 26 small dashboards, and a cube of skills that comes apart into its 27 blocks and shatters.
 
 Every scene is real geometry, drawn live at the resolution of the screen it is on, up to 8K. There is no video. Python writes the
-page, models the laptop, records the dashboards, and runs inside the page.
+page, records the dashboards, and runs inside the page.
 
 ## Run it
 
@@ -60,7 +60,7 @@ line in `WORDS`, in `portfolio/content.py`, and a dashboard is still drawn by ha
 | Which job-post terms the agent recognises | `runtime/lexicon.py` |
 | Colours and type | `portfolio/tokens.py` |
 | Words and layout of a section, and how long each moment lasts | `portfolio/sections.py` |
-| A 3D scene | `web/js/` (`store`, `sorter`, `dock`, `rack`, `plan`, `road`, `marbles`, `hall`, `cube`) |
+| A 3D scene | `web/js/` (`chip`, `store`, `sorter`, `dock`, `rack`, `plan`, `road`, `marbles`, `hall`, `cube`) |
 | A project's dashboard | `web/js/boards-ai.js`, `web/js/boards-ops.js` |
 
 After changing `answers.py`, `corpus.py` or anything in `runtime/`, run `python -m portfolio.recordings`, then `python build.py`. The build stops
@@ -74,7 +74,7 @@ portfolio/            facts, design tokens, sections and the generator
 web/js/engine.js      one canvas: light, bloom, tone, mirrors, and one page sliding over another
 web/js/kit3.js        materials, studio light and the modelling helpers every scene uses
 web/js/show.js        scroll as a timeline; turns the pages, builds what is coming, and keeps up
-web/js/laptop.js      the opening
+web/js/chip.js        the first page and the last: one shot, worked out from one number, forwards or backwards
 web/js/work.js        the controls beside each scene
 web/js/projects.js    the wall, and the window a dashboard opens into; chart.js draws every chart
 web/js/lab.js         six projects that run their own Python in the tab
@@ -84,7 +84,6 @@ runtime/              Python that runs in the visitor's browser, and in serve.py
   meaning.py          helps with wording nobody expected: a word table and a classifier, 1.6 MB, a few milliseconds
   bench.py            the six live systems
   packages/           unmodified modules from Shashank's repositories (see PROVENANCE.json)
-studio/laptop.py      the laptop, modelled with Blender's Python API and packed as web/models/laptop.js
 tools/                recorders and other jobs that run once, not on every build
 tests/                facts, order, contrast, agent answers and refusals, dashboards against claims, JavaScript against Python
 ```
@@ -116,7 +115,7 @@ Python (about 21 MB, fetched only when needed), as readable source with licences
 
 **When a machine can't keep up**, the picture's resolution drops first, never the text's. With no WebGL, or on a machine still far
 behind at the smallest size, the same page appears over still pictures, one for each project, lit as you reach it. `?flat` shows that
-version. Reduced motion is respected: the laptop cuts straight to the name, and projects cut from one to the next.
+version. Reduced motion is respected: the chip cuts straight to the name, and projects cut from one to the next.
 
 Press **X** on the page to see the frame rate, the picture size, and the Python function behind the section you are looking at.
 
@@ -131,14 +130,12 @@ python tools/vendor.py ../repos                                          # packa
 python -m portfolio.detector ../repos/google-maps-lane-churn-detection   # needs scikit-learn and pandas
 python -m portfolio.telemetry ../repos/azure-data-explorer-sla-reporting # needs pandas
 python -m portfolio.recordings                                           # needs pydantic
-python studio/laptop.py                                                  # needs bpy (Blender as a module) and numpy
 python tools/stills.py                                                   # a picture of every project; needs playwright and pillow
 npx esbuild tools/three_entry.js --bundle --minify --format=iife --global-name=THREE --outfile=web/vendor/three.js   # needs three@0.188
 ```
 
 ## Credits
 
-Three.js (MIT), Mona Sans and Geist Mono (SIL Open Font License), Blender (used to model, GPL), Pyodide (MPL 2.0), and
-potion-base-8M by MinishLab (MIT) for what words mean.
-The laptop, the cube, the groceries and the places are invented and carry no brand marks. Demos use simulated data. No employer code or
+Three.js (MIT), Mona Sans and Geist Mono (SIL Open Font License), Pyodide (MPL 2.0), and potion-base-8M by MinishLab (MIT) for what words mean.
+The chip, the cube, the groceries and the places are invented and carry no brand marks. Demos use simulated data. No employer code or
 data is included.

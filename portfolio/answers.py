@@ -122,7 +122,7 @@ ANSWERS: tuple[Answer, ...] = (
 
     # ------------------------------------------------------------------ where I've worked
     A("about", CAREER, "Tell me about yourself",
-      "I'm an AI/ML engineer in New York with five years at Walmart, Google and Microsoft. I built the event streaming behind Walmart's store orders in two countries, and raised Google Maps' lane-change recall by 20%. "
+      "I'm an AI/ML engineer with five years at Walmart, Google and Microsoft. I built the event streaming behind Walmart's store orders in two countries, and raised Google Maps' lane-change recall by 20%. "
       "Next, I want to build AI systems with customers, as a forward deployed engineer.", "resume", "#walmart",
       rf"^(?!.*\b(?:{AT}|project|experience with)\b)(?:.*\b(?:tell|say|share|give|know|hear|learn)\b.{{0,24}}\b(?:about (?:you|yourself)\b(?! project)|something about you|your (?:background|story|journey|profile|career|self)|yourself|(?:a |an |quick |brief |short )+(?:intro\w*|summary|overview|bio|rundown|pitch))"
       r"|.*\bintroduce\b|.*\btell (?:me|us) who you are\b|.*\b(?:should|must) (?:i|we) know about you\b|.*\bbio\b|.*\bwho (?:are|is) you\b(?! (?:currently |now )?(?:work|report|employ|talk|with|at)\w*)|.*\bwalk (?:me|us) through (?:your|the|you)\b|.*\bbrief (?:me|us)\b|.*\bdescribe yourself\b|.*\bpitch\b|.*\b(?:short|second|minute|quick|long) version\b|.*\bnutshell\b|.*(?<!in )(?<!of )\b(?:your|quick|brief|short|career|professional) (?:background|summary|bio|overview|introduction|intro)\b(?! (?:in|with)\b)"

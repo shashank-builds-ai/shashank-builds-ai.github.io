@@ -9,7 +9,7 @@
   const { $, el, clamp, lerp, smooth } = Kit, E = window.Engine, root = document.documentElement, scenes = E.scenes;
   const Show = window.Show = { on: false, beats: [], acts: [], now: null, hooks: {}, paused: false };
   const EDGE = .26;                                                          // half a fade, in screens of scrolling
-  let vh = 1, last = 0, running = false, built = null, opened = false, stage = null, hidden = false, flow = 1, met = false, leap = null;
+  let vh = 1, last = 0, running = false, opened = false, stage = null, hidden = false, flow = 1, met = false, leap = null;
 
   /* ---------- the timeline ---------- */
   document.querySelectorAll('.act').forEach(node => {
@@ -34,37 +34,35 @@
   Show.locate = () => locate(scrollY); Show.measure = measure;
 
   /* ---------- scenes: built when needed, and in quiet moments before that ---------- */
-  const order = [...new Set(['laptop', ...Show.beats.map(b => b.scene)])].filter(n => scenes[n]);
+  const order = [...new Set(['chip', ...Show.beats.map(b => b.scene)])].filter(n => scenes[n]);
+  const first = () => { const C = ready('chip'); C.front(); return C; };                                             // the chip as the first page shows it; the last page uses it too
   const ready = name => { const S = scenes[name]; if (!S.ready) { S.build(); S.used = performance.now(); } return S; };
   const quiet = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 180);
   async function prepare() {
     for (const name of order) {
-      await new Promise(quiet); while (Show.paused || document.hidden || cut.on || leap || scenes.laptop.state === 'opening' || Show.speed > 2.5) await new Promise(r => setTimeout(r, 160));
+      await new Promise(quiet); while (Show.paused || document.hidden || cut.on || leap || scenes.chip.state === 'opening' || Show.speed > 2.5) await new Promise(r => setTimeout(r, 160));
       if (window.SMALL && Show.beats.findIndex(b => b.scene === name) > Show.beats.indexOf(Show.now) + 4) { await new Promise(r => { const wait = () => Show.beats.findIndex(b => b.scene === name) > Show.beats.indexOf(Show.now) + 4 ? setTimeout(wait, 500) : r(); wait(); }); }
-      const S = ready(name); if (!S.live) { if (S.update && name !== 'laptop') S.update(0, E.time); await E.warm(S); built = null; }
+      const S = ready(name); if (!S.live) { if (S.update && name !== 'chip') S.update(0, E.time); await E.warm(S); }
     }
   }
   /* on a phone, scenes a long way off give their memory back */
-  function tidy() { if (!window.SMALL) return; const i = Show.beats.indexOf(Show.now), near = new Set(['laptop', cut.on ? cut.to.scene : '']); for (let k = i - 2; k <= i + 3; k++) if (Show.beats[k]) near.add(Show.beats[k].scene); order.forEach(n => { if (scenes[n].live && !near.has(n)) E.sleep(scenes[n]); }); }
+  function tidy() { if (!window.SMALL) return; const i = Show.beats.indexOf(Show.now), near = new Set(['chip', cut.on ? cut.to.scene : '']); for (let k = i - 2; k <= i + 3; k++) if (Show.beats[k]) near.add(Show.beats[k].scene); order.forEach(n => { if (scenes[n].live && !near.has(n)) E.sleep(scenes[n]); }); }
 
-  /* ---------- the opening: click, and the laptop opens on a name ---------- */
-  const open = () => { if (scenes.laptop.state !== 'closed') return; if (E.reduced) { scenes.laptop.jump(); arrive(); return; } scenes.laptop.open(); root.classList.add('opening'); dispatchEvent(new CustomEvent('sound', { detail: 'open' })); };
+  /* ---------- the opening: click, the lid comes off the chip, and there is a name in the silicon ---------- */
+  const open = () => { if (scenes.chip.state !== 'closed') return; if (E.reduced) { scenes.chip.jump(); arrive(); return; } scenes.chip.open(); root.classList.add('opening'); dispatchEvent(new CustomEvent('sound', { detail: 'open' })); };
   const arrive = () => { if (opened) return; opened = true; rest = performance.now() + 700; root.classList.add('opening', 'opened'); };
   Show.open = open; Object.defineProperty(Show, 'opened', { get: () => opened }); let hand = -1e4, rest = 0; for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, () => { hand = performance.now(); }, { passive: true, capture: true });
   /* a link, or the browser, can take someone further in without the opening */
-  Show.begin = () => { if (opened) return; scenes.laptop.ready && scenes.laptop.jump(); arrive(); rest = 0; };
-  /* scrolling opens the laptop too, and the page waits for it: nobody should scroll past the name before seeing it */
+  Show.begin = () => { if (opened) return; scenes.chip.ready && scenes.chip.jump(); arrive(); rest = 0; };
+  /* scrolling opens the chip too, and the page waits for it: nobody should scroll past the name before seeing it */
   function hold(y) {
-    if (!Show.on || y < 1) return y; const now = performance.now(), at = scenes.laptop.state; if (opened ? now > rest : at === 'open' || at === 'closed' && now - hand > 1500) { if (!opened) Show.begin(); return y; }
+    if (!Show.on || y < 1) return y; const now = performance.now(), at = scenes.chip.state; if (opened ? now > rest : at === 'open' || at === 'closed' && now - hand > 1500) { if (!opened) Show.begin(); return y; }
     open(); if (E.reduced) return y; scrollTo({ top: 0, behavior: 'instant' }); return 0;
   }
   function intro(dt) {
-    const L = ready('laptop'); L.unwind(); L.onarrive = arrive; if (L.state === 'open' && opened) { blank(); if (!met && performance.now() > rest + 1300) { const S = scenes[Show.beats[1].scene]; if (S.live && !E.skip) { met = true; E.meet(S); } } return; }
-    L.update(L.state === 'opening' ? Math.min(Show.gap || dt, .2) : dt, E.time); E.draw(L, null, 0, L.look); words(L);
+    const C = first(); C.onarrive = arrive; if (C.state === 'open' && opened && !met && performance.now() > rest + 1300) { const S = scenes[Show.beats[1].scene]; if (S.live && !E.skip) { met = true; E.meet(S); } }
+    C.update(C.state === 'opening' ? Math.min(Show.gap || dt, .2) : dt, E.time); E.draw(C, null, 0, C.look);
   }
-  /* what the laptop's screen says goes over the finished picture */
-  const words = L => { if (E.skip || !L.over || L.state === 'closed') return; const g = E.gl; g.setRenderTarget(null); g.autoClear = false; g.render(L.over, L.camera); g.autoClear = true; };
-  const blank = () => { if (built === 'blank' || E.skip) return; built = 'blank'; E.black(); };
 
   /* ---------- the words of each beat ---------- */
   function captions(y) {
@@ -73,7 +71,7 @@
       if (b.job) a = +(cut.on ? b === cut.to || b === cut.from : b === stage);
       else {
         const first = b.index === 0, final = b.index === b.act.beats.length - 1, joined = b.act.joined || !final;
-        a = b.act.id === 'contact' ? +(y >= b.from + vh * 1.12 - 1) : first ? +(y > b.act.top - vh) : smooth(b.from + vh * .06, b.from + vh * (EDGE + .06), y); z = joined ? 1 - smooth(b.to - vh * (EDGE + .06), b.to - vh * .05, y) : 1;
+        a = b.act.id === 'contact' ? smooth(b.from + vh * .98, b.from + vh * 1.12, y) : first ? +(y > b.act.top - vh) : smooth(b.from + vh * .06, b.from + vh * (EDGE + .06), y); z = joined ? 1 - smooth(b.to - vh * (EDGE + .06), b.to - vh * .05, y) : 1;
       }
       const o = Math.min(a, z); if (Math.abs(o - b.seen) < .002) continue; b.seen = o; const s = b.node.style; s.opacity = o.toFixed(3); s.setProperty('--shift', b.job && a === 1 ? '0px' : `${((1 - a) * 34 - (1 - z) * 34).toFixed(1)}px`); const on = o > .02; if (on !== b.node.classList.contains('on')) { b.node.classList.toggle('on', on); b.node.inert = !on; }
     }
@@ -89,7 +87,7 @@
    */
   const PULL = 9, SOFT = .25, HURRY = 2.2, DROP = .26, DIM = .62, BEND = 26;           // the spring; its strength at the start, and the seconds until it has all of it; how much stiffer it is when you are already further on; how far the lower page drops, dims, and how round the upper one's corners are
   const cut = Show.cut = { on: false, from: null, to: null, way: 1, x: 0, v: 0, age: 0, across: false, kept: null, soft: 0, drawn: false };
-  const pages = b => !!b && (b.job || b.act.id === 'top'), scene = b => b.act.id === 'top' ? null : ready(b.scene), snap = v => Math.round(v * E.ratio) / E.ratio;
+  const pages = b => !!b && (b.job || b.act.id === 'top'), scene = b => b.act.id === 'top' ? first() : ready(b.scene), snap = v => Math.round(v * E.ratio) / E.ratio;
   const enter = b => { if (stage === b) return; if (stage) hook(stage, 'leave'); stage = b; lit(); hook(b, 'enter'); const S = b.job && scenes[b.scene]; if (S && S.ready && S.still) S.still(); };
   const lit = () => Show.acts.forEach(a => a.node.classList.toggle('now', a === stage.act || cut.on && a === cut.from.act));      // only the act on show has its marks at the edge
   function change(from, to) {
@@ -99,14 +97,14 @@
   const layer = b => cut.across ? b.act.stick : b.node, flatten = n => { n.style.transform = n.style.clipPath = n.style.opacity = ''; n.lift = 0; };
   function put(b, y, seen, light) { const n = layer(b), off = cut.across ? n.getBoundingClientRect().top - (n.lift || 0) : 0; n.lift = y - off; n.style.transform = `translate3d(0,${n.lift}px,0)`; n.style.clipPath = seen === null ? '' : `inset(0 0 ${Math.max(0, n.clientHeight - seen)}px 0)`; n.style.opacity = light; }
   function settle(home = Show.now === cut.from) {
-    if (!cut.on) return; const { from, to } = cut; for (const b of [from, to]) { flatten(layer(b)); b.seen = -1; } cut.on = false; cut.kept = home ? from : null; cut.soft = home && from.job ? .3 : 0; built = null;
+    if (!cut.on) return; const { from, to } = cut; for (const b of [from, to]) { flatten(layer(b)); b.seen = -1; } cut.on = false; cut.kept = home ? from : null; cut.soft = home && from.job ? .3 : 0;
     if (home) enter(from); lit(); captions(scrollY); tidy(); if (Show.aim && Show.aim.beat === stage) stage.node.focus({ preventScroll: true });
   }
   function turn(dt) {
     const home = Show.now === cut.from, step = Math.min(Show.gap || dt, 1 / 30), pull = PULL * lerp(SOFT, 1, Math.min(1, (cut.age += step) / SOFT)) * (home || Show.now === cut.to ? 1 : HURRY), goal = home ? -.004 : 1.004;
     const d = cut.x - goal, n = (cut.v + pull * d) * step, ease = Math.exp(-pull * step); cut.x = clamp(goal + (d + n) * ease); cut.v = (cut.v - pull * n) * ease; if (home ? cut.x <= 0 : cut.x >= 1) { settle(home); return false; }
     const S = scene(cut.to), ahead = cut.way > 0, x = ahead ? cut.x : 1 - cut.x, edge = snap((1 - x) * E.H), drop = snap(DROP * x * E.H), light = 1 - DIM * x, [high, low] = ahead ? [cut.to, cut.from] : [cut.from, cut.to];      // x: how much of the lower page is covered
-    if (!cut.drawn) { if (S) { hook(stage, 'frame', clamp((scrollY - stage.from) / (stage.to - stage.from)), dt); S.update(dt, E.time); E.draw(S, null, 0, S.look, 'next'); } else E.black('next'); cut.drawn = !E.skip; }
+    if (!cut.drawn) { hook(stage, 'frame', clamp((scrollY - stage.from) / (stage.to - stage.from)), dt); S.update(dt, E.time); E.draw(S, null, 0, S.look, 'next'); cut.drawn = !E.skip; }
     E.sheets(ahead ? 'next' : 'left', ahead ? 'left' : 'next', edge * E.ratio, drop * E.ratio, light, BEND * E.ratio * smooth(0, .16, x) * (1 - smooth(.8, .99, x)), smooth(0, .12, x) * (1 - smooth(.9, 1, x)));
     put(low, -drop, edge + drop, light); put(high, edge, null, 1); return true;
   }
@@ -123,10 +121,10 @@
     if (cut.on) { if (!turn(dt) && stage !== beat) { change(stage, beat); turn(0); } if (cut.on) return true; }
     if (beat.act.id === 'top') { hook(beat, 'frame', p, dt); intro(dt); return true; }
     if (!opened) Show.begin(); hook(beat, 'frame', p, dt);
-    if (beat.act.id === 'contact') { const L = ready('laptop'), t = E.reduced ? +(at > .5) : clamp((at - .12) / 1.0); L.wind(t * L.length, '#contact .hello'); L.update(dt, E.time); const edge = clamp((at + EDGE) / (EDGE * 2)); if (edge < 1) { const C = ready('cube'); C.update(dt, E.time); E.draw(C, L, edge, C.look); } else { E.draw(L, null, 0, L.look); if (t < 1) words(L); } return true; }
-    // the last of the cube fades into the laptop
+    if (beat.act.id === 'contact') { const C = ready('chip'); C.shut(E.reduced ? +(at > .5) : clamp((at - .12) / 1.0)); C.update(dt, E.time); const edge = clamp((at + EDGE) / (EDGE * 2)); if (edge < 1) { const Q = ready('cube'); Q.update(dt, E.time); E.draw(Q, C, edge, Q.look); } else E.draw(C, null, 0, C.look); return true; }
+    // the last of the cube fades into the chip, still open
     const A = ready(beat.scene), next = Show.beats[Show.beats.indexOf(beat) + 1]; A.update(dt, E.time);
-    if (next && next.act.id === 'contact' && y > beat.to - EDGE * vh) { const L = ready('laptop'); L.wind(0, '#contact .hello'); L.update(dt, E.time); E.draw(A, L, clamp((at - beat.long + EDGE) / (EDGE * 2)), A.look); return true; }
+    if (next && next.act.id === 'contact' && y > beat.to - EDGE * vh) { const C = ready('chip'); C.shut(0); C.update(dt, E.time); E.draw(A, C, clamp((at - beat.long + EDGE) / (EDGE * 2)), A.look); return true; }
     if (cut.soft > 0) { cut.soft -= Show.gap || dt; E.draw(A, null, 0, A.look, 'next'); E.wake(1 - clamp(cut.soft / .3)); return true; }      // turned back: the picture that was kept comes to life again
     cut.kept = null; E.draw(A, null, 0, A.look); return true;
   }
@@ -177,10 +175,10 @@
 
   /* ---------- begin ---------- */
   Show.boot = async () => {
-    measure(); addEventListener('resize', () => { const w = innerWidth, h = innerHeight; if (Show.w === w && Math.abs(Show.h - h) < 140 && E.pointer.touch) return; Show.w = w; Show.h = h; window.SMALL = w < 620 || h < 480; if (Show.on) { settle(); E.size(); cut.kept = built = null; cut.soft = 0; } measure(); }); Show.w = innerWidth; Show.h = innerHeight; new ResizeObserver(measure).observe(document.querySelector('main'));
+    measure(); addEventListener('resize', () => { const w = innerWidth, h = innerHeight; if (Show.w === w && Math.abs(Show.h - h) < 140 && E.pointer.touch) return; Show.w = w; Show.h = h; window.SMALL = w < 620 || h < 480; if (Show.on) { settle(); E.size(); cut.kept = null; cut.soft = 0; } measure(); }); Show.w = innerWidth; Show.h = innerHeight; new ResizeObserver(measure).observe(document.querySelector('main'));
     await Promise.race([Promise.all(['600 60px "Mona Wide"', '700 60px "Mona Wide"', '450 20px "Mona Sans"', '500 20px "Geist Mono"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]);
     const how = new URLSearchParams(location.search); if (how.has('flat') || !E.start()) { flat(); return; }
     if (how.has('scale')) { sized(+how.get('scale') || 1, 0); pace.fixed = true; } film.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Show.on) flat(); });
-    Show.on = true; ready('laptop'); if (scrollY > innerHeight * .2 || location.hash.length > 1) Show.begin(); E.ready(); start(); prepare();
+    Show.on = true; ready('chip'); if (scrollY > innerHeight * .2 || location.hash.length > 1) Show.begin(); E.ready(); start(); prepare();
   };
 })();

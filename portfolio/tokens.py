@@ -32,8 +32,8 @@ SURFACES: dict[str, Surface] = {
     "paper": Surface("paper", "#eef0f1", "#050708", "#4a5257", "#c3c9cc", "#ffffff", "#dfe3e5", "#0a6f44", "#1459b3", "#7c4a00", "#b32113"),
 }
 
-# in the order they play; the laptop returns at the end
-SCENES = ("laptop", "store", "sorter", "dock", "rack", "plan", "road", "marbles", "hall", "cube")
+# in the order they play; the chip returns at the end
+SCENES = ("chip", "store", "sorter", "dock", "rack", "plan", "road", "marbles", "hall", "cube")
 
 TYPE = {
     "display": "600 clamp(2.9rem, 10.2vw, 14rem)/.96 var(--wide)",

@@ -34,11 +34,13 @@
     for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } echo.buffer = room; low.type = 'lowpass'; low.frequency.value = 420; out.gain.value = 0; out.connect(A.destination); echo.connect(out); low.connect(out); low.connect(echo);
     for (const [f, g] of [[55, .20], [82.4, .13], [110.3, .09], [164.8, .05], [220.6, .028]]) { const o = A.createOscillator(), v = A.createGain(), l = A.createOscillator(), m = A.createGain(); o.type = f < 100 ? 'triangle' : 'sine'; o.frequency.value = f; v.gain.value = g; l.frequency.value = .04 + Math.random() * .07; m.gain.value = g * .6; l.connect(m); m.connect(v.gain); o.connect(v); v.connect(low); o.start(); l.start(); }
     const ping = (from, to, long, loud) => { const o = A.createOscillator(), v = A.createGain(), t = A.currentTime; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + long * .5); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .008); v.gain.exponentialRampToValueAtTime(.0004, t + long); o.connect(v); v.connect(echo); v.connect(out); o.start(t); o.stop(t + long + .1); };
-    return { A, ping, set(on) { out.gain.cancelScheduledValues(A.currentTime); out.gain.setTargetAtTime(on ? .55 : 0, A.currentTime, .5); if (on) A.resume(); else setTimeout(() => { if (sound.getAttribute('aria-pressed') !== 'true') A.suspend(); }, 2600); } };
+    // something solid: a short burst of noise over a falling note
+    const knock = (from, to, loud) => { const t = A.currentTime, n = A.sampleRate * .05 | 0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0), s = A.createBufferSource(), v = A.createGain(); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (A.sampleRate * .004)); s.buffer = b; v.gain.value = loud * 1.6; s.connect(v); v.connect(out); v.connect(echo); s.start(t); ping(from, to, .22, loud * 2.4); };
+    return { A, ping, knock, set(on) { out.gain.cancelScheduledValues(A.currentTime); out.gain.setTargetAtTime(on ? .55 : 0, A.currentTime, .5); if (on) A.resume(); else setTimeout(() => { if (sound.getAttribute('aria-pressed') !== 'true') A.suspend(); }, 2600); } };
   }
   const live = () => audio && sound.getAttribute('aria-pressed') === 'true';
   sound.addEventListener('click', () => { const on = sound.getAttribute('aria-pressed') !== 'true'; sound.setAttribute('aria-pressed', String(on)); try { audio = audio || tune(); audio.set(on); if (on) audio.ping(1180, 690, 1.1, .16); } catch (e) { sound.hidden = true; } });
-  addEventListener('sound', e => { if (live()) e.detail === 'open' ? audio.ping(180, 420, 1.4, .12) : audio.ping(320, 190, .5, .10); }); addEventListener('beat', () => { if (live()) audio.ping(620, 410, .9, .05); });
+  addEventListener('sound', e => { if (!live()) return; if (e.detail === 'open') { audio.knock(420, 260, .10); audio.ping(180, 420, 1.4, .12); } else if (e.detail === 'shut') audio.knock(170, 62, .30); else audio.ping(320, 190, .5, .10); }); addEventListener('beat', () => { if (live()) audio.ping(620, 410, .9, .05); });
 
   /* ---------- Inspect: what is being drawn, and the Python that wrote this section ---------- */
   const drawer = $('drawer'), button = $('inspect'); let frames = 0, from = 0, spin = 0;
@@ -52,7 +54,7 @@
 
   // no 3D here: every project over a picture of its own, and the skills as a plain list
   addEventListener('nofilm', () => {
-    document.querySelectorAll('.beat[data-scene]').forEach(b => { if (b.dataset.scene !== 'laptop') b.style.backgroundImage = `url(img/${b.dataset.scene === 'cube' ? 'cube' : b.id}.jpg)`; }); document.querySelector('#about details').open = true; if (reduced) return;
+    document.querySelectorAll('.beat[data-scene]').forEach(b => { if (b.dataset.scene !== 'chip') b.style.backgroundImage = `url(img/${b.dataset.scene === 'cube' ? 'cube' : b.id}.jpg)`; }); document.querySelector('#about details').open = true; if (reduced) return;
     // the same change without the film: only the project in the middle of the screen is lit, and its name comes first
     root.classList.add('stepped'); const see = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('lit', e.isIntersecting)), { rootMargin: '-36% 0px' }); document.querySelectorAll('#walmart .beat,#google .beat,#microsoft .beat').forEach(b => see.observe(b));
   });

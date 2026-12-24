@@ -80,13 +80,19 @@ main{pointer-events:none}
 .beat.on{visibility:visible}
 .beat :is(a,button,input,label,summary,.words,.board,.aside){pointer-events:auto}
 
-/* the first screen, and the last: words that sit exactly where the laptop's screen put them */
+/* the first screen, and the last. On the first, the heading is drawn in the silicon behind the page, right where the browser puts it;
+   on the last, it is on the chip's lid, and the other words stand under it */
 .beat.intro{opacity:1;visibility:visible}
 .hello{position:absolute;left:50%;top:46%;translate:-50% -50%;width:min(92vw,1240px);text-align:center;visibility:hidden}
 .hello .display{font-size:clamp(2.9rem,min(10.2vw,23svh),14rem)}
 .hello .display span{display:block}
-.hello .bio{max-width:38em;margin:1.5em auto 0;font:430 clamp(1rem,1.35vw,1.5rem)/1.5 var(--face);color:#c3c9cd;text-wrap:balance}
+.headline{margin:1.05em auto 0;font:560 clamp(1.25rem,1.95vw,2.15rem)/1.25 var(--face);color:#f4f6f7;text-wrap:balance}
+.hello .bio{max-width:38em;margin:.75em auto 0;font:430 clamp(1rem,1.35vw,1.5rem)/1.5 var(--face);color:#c3c9cd;text-wrap:balance}
 .opened #top .hello{visibility:visible;pointer-events:auto}
+.film:not(.opened) #top :is(.headline,.bio){opacity:0}.film #top :is(.headline,.bio){transition:opacity .8s}.film #top .bio{transition-delay:.18s}
+.film #top .display{color:transparent}
+.film #goodbye{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:clamp(16px,3svh,30px);padding:0 var(--pad) clamp(52px,10svh,124px)}.film #goodbye>*{position:static;translate:none;width:auto}.film #goodbye .bio{margin-top:0}
+.film #goodbye .display{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .after{position:absolute;left:var(--pad);right:var(--pad);justify-content:center;opacity:0;visibility:hidden;transition:opacity .7s .15s,visibility 0s .8s}
 .row.after{bottom:clamp(64px,11.5svh,132px)}
 .hint.after{bottom:clamp(18px,3.6svh,38px);text-align:center;font:var(--small);color:#a9b1b6}
@@ -477,6 +483,7 @@ html:not(.js) :is(.board,.aside,#about-skills){display:none}
   .hello .display{font-size:clamp(2.75rem,13.4vw,4.2rem)}
   .hello{top:43%}
   .row.after{bottom:clamp(74px,13svh,120px)}
+  .film #goodbye{padding-bottom:clamp(56px,11svh,112px)}#goodbye .row{gap:10px}#goodbye .btn{padding-inline:clamp(12px,3.9vw,18px)}
   .figures{gap:18px;justify-content:space-between}.figures div{min-width:0;width:31%}.figures dt{font-size:2.3rem}.figures dd{font-size:.8438rem;line-height:1.4}
   .beat .words .note{font-size:.8438rem}
   .dials{grid-template-columns:1fr 1fr;gap:6px 18px}.dials .dial{font-size:.9063rem}

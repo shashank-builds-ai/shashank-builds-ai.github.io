@@ -22,7 +22,7 @@ from pathlib import Path
 
 from portfolio import sections, tokens
 from portfolio.answers import ANSWERS, TOPICS
-from portfolio.content import GITHUB, GROUPS, JOBS, LINKEDIN, NAME, PROJECTS, SKILLS
+from portfolio.content import GITHUB, GROUPS, HEADLINE, JOBS, LINKEDIN, NAME, PROJECTS, SKILLS
 from portfolio.corpus import documents
 from portfolio.markup import Markup, h, join, raw
 from portfolio.recordings import QUESTIONS, asked
@@ -32,8 +32,8 @@ HERE = Path(__file__).resolve().parent
 DATA, WEB, RUNTIME, DIST = HERE / "data", HERE / "web", HERE / "runtime", HERE / "dist"
 PYTHON = WEB / "python"                      # filled by tools/python_runtime.py, optional
 CDN = {"base": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/", "own": False, "bytes": 11754517}      # bytes fetched before Python is ready
-FILM = ("engine", "kit3", "type", "laptop", "store", "sorter", "dock", "rack", "plan", "car", "road", "marbles", "hall", "cube", "show")
-SCRIPTS = ("vendor/three.js", "data/site.js", "js/kit.js", *(f"js/{name}.js" for name in FILM[:3]), "models/laptop.js", *(f"js/{name}.js" for name in FILM[3:]),
+FILM = ("engine", "kit3", "type", "chip", "store", "sorter", "dock", "rack", "plan", "car", "road", "marbles", "hall", "cube", "show")
+SCRIPTS = ("vendor/three.js", "data/site.js", "js/kit.js", *(f"js/{name}.js" for name in FILM),
            "js/chart.js", "js/work.js", "js/incident.js", "js/skills.js", "js/py.js", "js/agent.js", "js/boards-ai.js", "js/boards-ops.js", "js/lab.js", "data/projects.js", "js/projects.js", "js/page.js")
 
 
@@ -168,16 +168,15 @@ def source_of(render, html: str) -> Markup:
 # --------------------------------------------------------------------------
 # the page
 # --------------------------------------------------------------------------
-ABOUT = (f"Portfolio of {NAME}, an AI/ML engineer in New York. Open the laptop and walk through live 3D scenes of his work at Walmart, Google and "
-         "Microsoft, dashboards for 26 open-source projects, and an agent that checks a job post against his record in his own Python.")
+ABOUT = (f"{HEADLINE} Portfolio of {NAME}, AI/ML engineer: live 3D scenes of his work at Walmart, Google and Microsoft, "
+         "dashboards for 26 open-source projects, and an agent that checks a job post against his record in his own Python.")
 
 
 def page(url: str = "") -> str:
-    person = {"@context": "https://schema.org", "@type": "Person", "name": NAME, "jobTitle": "AI/ML Engineer", "sameAs": [LINKEDIN, GITHUB],
-              "address": {"@type": "PostalAddress", "addressLocality": "New York", "addressRegion": "NY"}}
+    person = {"@context": "https://schema.org", "@type": "Person", "name": NAME, "jobTitle": "AI/ML Engineer", "sameAs": [LINKEDIN, GITHUB]}
     head = h.head(
         h.meta(charset="utf-8"), h.title(NAME),
-        None if url else h.meta(name="claude:search", content="A cinematic personal portfolio. A closed laptop opens to a name; page by page, live 3D scenes of the work slide in: a store aisle, a parcel sorter, a "
+        None if url else h.meta(name="claude:search", content="A cinematic personal portfolio. A processor opens on a name in the silicon; page by page, live 3D scenes of the work slide in: a store aisle, a parcel sorter, a "
                "loading bay, a night highway and a server hall. Skills are an exploding puzzle cube, projects are small dashboards, and an agent checks a pasted job post against the record. "
                "Also a resume, CV or personal website for an AI and machine learning engineer."),
         h.meta(name="viewport", content="width=device-width, initial-scale=1"), h.meta(name="description", content=ABOUT), h.meta(name="theme-color", content="#000000"),
@@ -206,7 +205,7 @@ def page(url: str = "") -> str:
 def build(url: str = "") -> dict:
     check_palette()
     DIST.mkdir(exist_ok=True)
-    for folder in ("css", "js", "fonts", "img", "models", "vendor") + (("python",) if python_source()["own"] else ()):
+    for folder in ("css", "js", "fonts", "img", "vendor") + (("python",) if python_source()["own"] else ()):
         shutil.copytree(WEB / folder, DIST / folder, dirs_exist_ok=True)
     (DIST / "data").mkdir(exist_ok=True)
     payload = script_json(site_data())

@@ -1,18 +1,8 @@
-/* kit3.js: what the 3D scenes are made of. Models from Python, a photo studio to light them, and a few honest materials. */
+/* kit3.js: what the 3D scenes are made of: a photo studio to light them, and a few honest materials. */
 (function () {
   'use strict';
   const T = window.THREE; if (!T) return;
-  const models = {}, K = window.Kit3 = {};
-  window.MODEL = (name, data) => { models[name] = data; };
-  const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
-  K.model = name => models[name];
-
-  /* a part of a model, turned from Blender's z-up into the page's y-up */
-  K.part = (name, part) => {
-    const d = models[name].parts[part], q = new Uint16Array(bytes(d.p)), m = new Int8Array(bytes(d.n)), i = d.wide ? new Uint32Array(bytes(d.i)) : new Uint16Array(bytes(d.i)), n = q.length / 3, p = new Float32Array(n * 3), r = new Float32Array(n * 3);
-    for (let k = 0; k < n; k++) { const x = d.lo[0] + q[k * 3] / 65535 * d.span[0], y = d.lo[1] + q[k * 3 + 1] / 65535 * d.span[1], z = d.lo[2] + q[k * 3 + 2] / 65535 * d.span[2]; p[k * 3] = x; p[k * 3 + 1] = z; p[k * 3 + 2] = -y; const l = Math.hypot(m[k * 3], m[k * 3 + 1], m[k * 3 + 2]) || 1; r[k * 3] = m[k * 3] / l; r[k * 3 + 1] = m[k * 3 + 2] / l; r[k * 3 + 2] = -m[k * 3 + 1] / l; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(r, 3)); g.setIndex(new T.BufferAttribute(i, 1)); return g;
-  };
+  const K = window.Kit3 = {};
 
   /* a studio: a dark room with soft lamps, seen only in reflections. lamps: [x, y, z, width, height, brightness, warmth] */
   K.studio = (lamps, room = .012, size = 256) => {

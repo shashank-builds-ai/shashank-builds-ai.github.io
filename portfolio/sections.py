@@ -5,7 +5,7 @@ Turn on Inspect on the site to see these functions beside what they render.
 
 from __future__ import annotations
 
-from .content import BIO, CERTS, EDUCATION, EMAIL, GITHUB, JOBS, LINKEDIN, NAME, NEWER, PROJECTS, SKILLS, TESTED_ON, total_tests
+from .content import BIO, CERTS, EDUCATION, EMAIL, GITHUB, HEADLINE, JOBS, LINKEDIN, NAME, NEWER, PROJECTS, SKILLS, TESTED_ON, total_tests
 from .markup import Markup, h
 from .parts import ARROW, CROSS, TICK, act, beat, bullet, button, dial, note, opening, rebuilt, switch
 
@@ -25,11 +25,11 @@ def bar() -> Markup:
 def hero() -> Markup:
     first, last = NAME.split()
     return act("top", "Introduction", [("Introduction", beat(
-        "hello", "laptop",
-        h.div(h.h1(h.span(first), " ", h.span(last), cls="display", data_read="1"), h.p(BIO, cls="bio", data_read="1"), cls="hello"),
+        "hello", "chip",
+        h.div(h.h1(h.span(first), " ", h.span(last), cls="display", data_read="1"), h.p(HEADLINE, cls="headline"), h.p(BIO, cls="bio"), cls="hello"),
         h.div(button("See the work", "#walmart", kind="main"), button("Check my fit for a role", "#agent"), cls="row after"),
         h.p("Or just scroll", cls="hint after"),
-        h.button("Open the laptop", type_="button", id="open", cls="opener"),
+        h.button("Open the chip", type_="button", id="open", cls="opener"),
         kind="intro", long=.3))])
 
 
@@ -154,15 +154,15 @@ def about() -> Markup:
 
 def contact() -> Markup:
     return act("contact", "Contact", [("Contact", beat(
-        "goodbye", "laptop",
-        h.div(h.h2("Let’s talk", cls="display", data_read="1"), h.p("I'm in New York and open to AI/ML engineer and forward deployed engineer roles.", cls="bio", data_read="1"), cls="hello"),
+        "goodbye", "chip",
+        h.div(h.h2("Let’s talk", cls="display"), h.p("I'm open to AI/ML engineer and forward deployed engineer roles.", cls="bio"), cls="hello"),
         h.div(h.a(EMAIL, href=f"mailto:{EMAIL}", cls="btn main"), button("Copy email", id="copy-email", data_copy=EMAIL), h.a("LinkedIn", href=LINKEDIN, cls="btn"), h.a("GitHub", href=GITHUB, cls="btn"), cls="row after"),
         kind="intro", long=1.7))])
 
 
 def footer() -> Markup:
     return h.footer(
-        h.div(h.p("Every scene is real geometry, drawn live at your screen's own resolution. The laptop was modelled in Python, the page is written by Python, and Python runs inside it."),
+        h.div(h.p("Every scene is real geometry, drawn live at your screen's own resolution. The page is written by Python, and Python runs inside it."),
               h.p("Press X to see how it's built."), cls="wrap"), cls="night foot")
 
 
