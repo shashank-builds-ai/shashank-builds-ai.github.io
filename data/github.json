@@ -1,0 +1,374 @@
+{
+ "checked": "2026-12-23",
+ "projects": {
+  "agent-orchestration-system": {
+   "tests": 77,
+   "failed": 0,
+   "commit": "396b1d3e39",
+   "updated": "2026-12-23",
+   "about": "A small, dependency-free multi-agent orchestrator with tools, persistent memory, and human approval gates.",
+   "recorded": "396b1d3e39",
+   "claims": []
+  },
+  "azure-data-explorer-sla-reporting": {
+   "tests": 21,
+   "failed": 0,
+   "commit": "9d5d6a51b5",
+   "updated": "2026-11-19",
+   "about": "A telemetry analytics and SLA-reporting toolkit in Python.",
+   "recorded": "9d5d6a51b5",
+   "claims": [
+    "60"
+   ]
+  },
+  "banking-transaction-fraud-engine": {
+   "tests": 65,
+   "failed": 0,
+   "commit": "756202241e",
+   "updated": "2026-12-23",
+   "about": "Real-time banking transaction fraud scoring from scratch: streaming features, rule engine.",
+   "recorded": "",
+   "claims": []
+  },
+  "chip-floorplan-placer": {
+   "tests": 52,
+   "failed": 0,
+   "commit": "8f07ef4fd7",
+   "updated": "2026-12-23",
+   "about": "EDA floorplan placement from scratch: netlist model, HPWL, simulated-annealing placer with incremental updates.",
+   "recorded": "8f07ef4fd7",
+   "claims": [
+    "65.2",
+    "120"
+   ]
+  },
+  "claims-anomaly-detection": {
+   "tests": 50,
+   "failed": 0,
+   "commit": "a07cfebfc3",
+   "updated": "2026-12-23",
+   "about": "Healthcare claims fraud/waste/abuse anomaly detection: upcoding, duplicates, impossible days, unbundling, peer-group z-scores.",
+   "recorded": "",
+   "claims": []
+  },
+  "clinical-nlp-deidentification": {
+   "tests": 65,
+   "failed": 0,
+   "commit": "b5e0dfdb95",
+   "updated": "2026-12-23",
+   "about": "Clinical note de-identification.",
+   "recorded": "",
+   "claims": []
+  },
+  "connected-systems-telemetry-platform": {
+   "tests": 105,
+   "failed": 0,
+   "commit": "cd367f4f03",
+   "updated": "2026-12-23",
+   "about": "Connected-systems platform for grid-connected energy devices on synthetic data.",
+   "recorded": "cd367f4f03",
+   "claims": []
+  },
+  "containerized-data-services-cicd": {
+   "tests": 18,
+   "failed": 0,
+   "commit": "7a39600162",
+   "updated": "2026-11-19",
+   "about": "Containerized data service with versioned data contracts, Kubernetes manifests and CI/CD.",
+   "recorded": "7a39600162",
+   "claims": []
+  },
+  "customer-churn-save-playbook-engine": {
+   "tests": 87,
+   "failed": 0,
+   "commit": "371ed7ae8c",
+   "updated": "2026-12-23",
+   "about": "B2B SaaS churn-risk scoring with explainable health drivers and capacity/budget-constrained save-play selection — pure Python.",
+   "recorded": "371ed7ae8c",
+   "claims": [
+    "0.830",
+    "3,000"
+   ]
+  },
+  "double-entry-ledger-core": {
+   "tests": 69,
+   "failed": 0,
+   "commit": "d6ac383cda",
+   "updated": "2026-12-23",
+   "about": "Bank-grade double-entry ledger core from scratch in pure Python: balanced journal entries, idempotent transfers, holds, reversals.",
+   "recorded": "",
+   "claims": []
+  },
+  "enterprise-data-migration-validator": {
+   "tests": 90,
+   "failed": 0,
+   "commit": "a14ab5fade",
+   "updated": "2026-12-23",
+   "about": "Customer data-migration validation: schema mapping, type coercion, referential integrity, duplicate detection.",
+   "recorded": "a14ab5fade",
+   "claims": [
+    "1",
+    "0.987",
+    "343"
+   ]
+  },
+  "event-driven-streaming-data-platform": {
+   "tests": 29,
+   "failed": 0,
+   "commit": "01f165e713",
+   "updated": "2026-11-19",
+   "about": "Event-driven streaming data platform demo: validated contracts, per-market topics, idempotent loads, FastAPI.",
+   "recorded": "01f165e713",
+   "claims": []
+  },
+  "fhir-data-quality-pipeline": {
+   "tests": 67,
+   "failed": 0,
+   "commit": "3f48c41bca",
+   "updated": "2026-12-23",
+   "about": "FHIR R4 data-quality pipeline from scratch: profile validation, quality gates, Safe-Harbor-style de-identification.",
+   "recorded": "",
+   "claims": []
+  },
+  "field-service-dispatch-optimizer": {
+   "tests": 68,
+   "failed": 0,
+   "commit": "93fcddcc1c",
+   "updated": "2026-12-23",
+   "about": "Field-service technician dispatch optimisation under skill, certification, parts, shift and SLA time-window constraints.",
+   "recorded": "93fcddcc1c",
+   "claims": [
+    "74.6",
+    "57.6"
+   ]
+  },
+  "google-maps-lane-churn-detection": {
+   "tests": 14,
+   "failed": 0,
+   "commit": "23005f871f",
+   "updated": "2026-11-19",
+   "about": "A lane-churn detection ML pipeline in Python: synthetic GNSS traces in, per-trace features, a churn classifier.",
+   "recorded": "23005f871f",
+   "claims": [
+    "0.92",
+    "0.96"
+   ]
+  },
+  "gpu-fleet-telemetry-monitor": {
+   "tests": 64,
+   "failed": 0,
+   "commit": "90eca86370",
+   "updated": "2026-12-23",
+   "about": "DCGM-style datacenter GPU health monitoring on synthetic telemetry: thermal-throttle prediction, ECC/NVLink escalation.",
+   "recorded": "90eca86370",
+   "claims": [
+    "15",
+    "15",
+    "22.8"
+   ]
+  },
+  "gpu-kernel-performance-simulator": {
+   "tests": 68,
+   "failed": 0,
+   "commit": "ad8b7a5b48",
+   "updated": "2026-12-23",
+   "about": "Model CUDA kernel performance without a GPU: occupancy, coalescing, tiling, divergence.",
+   "recorded": "ad8b7a5b48",
+   "claims": [
+    "98.2",
+    "400"
+   ]
+  },
+  "hardware-verification-testbench": {
+   "tests": 65,
+   "failed": 0,
+   "commit": "76c8dd8273",
+   "updated": "2026-12-23",
+   "about": "UVM-inspired constrained-random verification framework in pure Python: FIFO/ALU/cache DUTs, reference models, scoreboard.",
+   "recorded": "76c8dd8273",
+   "claims": [
+    "12",
+    "12"
+   ]
+  },
+  "hnsw-vector-database": {
+   "tests": 69,
+   "failed": 0,
+   "commit": "09c315b0c4",
+   "updated": "2026-12-23",
+   "about": "Vector database with an HNSW approximate nearest-neighbour index implemented from scratch in pure Python.",
+   "recorded": "09c315b0c4",
+   "claims": [
+    "0.955",
+    "10,000",
+    "54"
+   ]
+  },
+  "iam-policy-engine": {
+   "tests": 71,
+   "failed": 0,
+   "commit": "687faf3230",
+   "updated": "2026-12-23",
+   "about": "AWS-IAM-style policy evaluation engine from scratch: explicit-deny-wins, condition operators, permission boundaries.",
+   "recorded": "",
+   "claims": []
+  },
+  "identity-risk-mfa-engine": {
+   "tests": 64,
+   "failed": 0,
+   "commit": "cbe02af560",
+   "updated": "2026-12-23",
+   "about": "Adaptive authentication from scratch: explainable login risk scoring, RFC 6238 TOTP step-up MFA with replay protection.",
+   "recorded": "",
+   "claims": []
+  },
+  "llm-based-detection-maps-data": {
+   "tests": 37,
+   "failed": 0,
+   "commit": "0ecb500a81",
+   "updated": "2026-11-19",
+   "about": "LLM-based detection framework for map data (portfolio reconstruction).",
+   "recorded": "0ecb500a81",
+   "claims": []
+  },
+  "llm-eval-harness": {
+   "tests": 83,
+   "failed": 0,
+   "commit": "d3dab65dfc",
+   "updated": "2026-12-23",
+   "about": "Dataset-driven LLM evaluation harness with pluggable scorers, regression comparison, and JSON/HTML reports.",
+   "recorded": "d3dab65dfc",
+   "claims": []
+  },
+  "llm-gateway-fallback-routing": {
+   "tests": 64,
+   "failed": 0,
+   "commit": "82ffa93979",
+   "updated": "2026-12-23",
+   "about": "A small, original LLM gateway with fallback routing, team budgets, and rate limits.",
+   "recorded": "82ffa93979",
+   "claims": []
+  },
+  "lora-finetuning-from-scratch": {
+   "tests": 57,
+   "failed": 0,
+   "commit": "2700270b0b",
+   "updated": "2026-12-23",
+   "about": "Tiny NumPy transformer with LoRA fine-tuning, implemented from scratch.",
+   "recorded": "2700270b0b",
+   "claims": [
+    "2.47",
+    "1.77",
+    "8.71"
+   ]
+  },
+  "mcp-server-toolkit": {
+   "tests": 67,
+   "failed": 0,
+   "commit": "1fcc22679e",
+   "updated": "2026-12-23",
+   "about": "Model Context Protocol style server and client toolkit in pure Python: JSON-RPC 2.0 core, tools, resources, prompts.",
+   "recorded": "1fcc22679e",
+   "claims": []
+  },
+  "ml-drift-detection-monitor": {
+   "tests": 65,
+   "failed": 0,
+   "commit": "c7c0f8b896",
+   "updated": "2026-12-23",
+   "about": "Data/model drift monitoring: PSI, KS, Jensen-Shannon, schema and missing-rate checks with threshold alerting.",
+   "recorded": "c7c0f8b896",
+   "claims": []
+  },
+  "prior-authorization-llm-pipeline": {
+   "tests": 61,
+   "failed": 0,
+   "commit": "bf113ab62d",
+   "updated": "2026-12-23",
+   "about": "Prior-authorization decision support: BM25 policy retrieval from scratch, structured extraction, cited evidence checklist.",
+   "recorded": "",
+   "claims": []
+  },
+  "rag-hybrid-search-pipeline": {
+   "tests": 72,
+   "failed": 0,
+   "commit": "9c95e4870e",
+   "updated": "2026-12-23",
+   "about": "Hybrid BM25 + dense RAG pipeline with rank fusion, reranking, and verified citations. Runs fully offline by default.",
+   "recorded": "9c95e4870e",
+   "claims": []
+  },
+  "readmission-risk-predictor": {
+   "tests": 65,
+   "failed": 0,
+   "commit": "aa22fd9af6",
+   "updated": "2026-12-23",
+   "about": "30-day hospital readmission risk prediction from scratch in pure Python: Charlson index, logistic regression.",
+   "recorded": "",
+   "claims": []
+  },
+  "revenue-leakage-detection-engine": {
+   "tests": 57,
+   "failed": 0,
+   "commit": "7a1e4c1ec8",
+   "updated": "2026-12-23",
+   "about": "SaaS contract vs usage vs invoice reconciliation that finds leaked revenue with evidence and a prioritised recovery queue.",
+   "recorded": "7a1e4c1ec8",
+   "claims": [
+    "99.98",
+    "300"
+   ]
+  },
+  "riscv-cpu-emulator": {
+   "tests": 61,
+   "failed": 0,
+   "commit": "27e23ec005",
+   "updated": "2026-12-23",
+   "about": "RV32I CPU emulator from scratch in pure Python: fetch/decode/execute core, two-pass assembler, disassembler.",
+   "recorded": "27e23ec005",
+   "claims": []
+  },
+  "semantic-cache-llm": {
+   "tests": 49,
+   "failed": 0,
+   "commit": "874af5fa08",
+   "updated": "2026-12-23",
+   "about": "Semantic cache for LLM responses: hashing-vector embeddings, TTL, LRU, namespaces, saved-cost stats.",
+   "recorded": "874af5fa08",
+   "claims": []
+  },
+  "sepsis-early-warning-engine": {
+   "tests": 61,
+   "failed": 0,
+   "commit": "0e41d5ca9b",
+   "updated": "2026-12-23",
+   "about": "Real-time sepsis/deterioration early warning from streaming synthetic vitals: qSOFA + SIRS + NEWS2 from scratch, trend detection.",
+   "recorded": "",
+   "claims": []
+  },
+  "supply-chain-delay-risk-engine": {
+   "tests": 96,
+   "failed": 0,
+   "commit": "722b9898e0",
+   "updated": "2026-12-23",
+   "about": "Shipment delay-risk scoring, inventory stockout risk.",
+   "recorded": "722b9898e0",
+   "claims": [
+    "5,000",
+    "33.6"
+   ]
+  },
+  "support-ticket-triage-copilot": {
+   "tests": 76,
+   "failed": 0,
+   "commit": "44da1bc3d4",
+   "updated": "2026-12-23",
+   "about": "Deterministic enterprise support-ticket triage: classification, SLA breach risk, duplicate detection, skill/capacity routing.",
+   "recorded": "44da1bc3d4",
+   "claims": [
+    "0.943",
+    "400"
+   ]
+  }
+ }
+}

@@ -1,41 +1,112 @@
 """The agent answers from the record, refuses what is not in it, and asks before it acts."""
 
+from datetime import date
+from pathlib import Path
+
 import boot  # noqa: F401
 import pytest
 from navigator import Navigator, read_posting
 
+from portfolio.answers import ANSWERS, OPEN, TOPICS
+from portfolio.content import PROJECTS, WORDS, Newer
 from portfolio.corpus import documents
 from portfolio.recordings import SAMPLE_POST
 
 
+KNOWN = tuple(Newer(repo, name, does, 10, date(2026, 12, 23)) for repo, (name, does) in WORDS.items())
+
+
 @pytest.fixture()
 def nav(tmp_path):
-    return Navigator(documents(), db_path=str(tmp_path / "agent.db"))
+    """The agent with the projects these questions were written for, whatever GitHub holds this week."""
+    return Navigator(documents(KNOWN), db_path=str(tmp_path / "agent.db"))
 
 
-ANSWERS = [
-    ("What did he do at Google?", "google"), ("What does he do at Walmart?", "walmart"), ("What was his job at Microsoft?", "microsoft"),
-    ("What happened to recall on Google Maps?", "google"), ("Does he know Kubernetes?", "walmart"), ("Has he worked with LLMs in production?", "google"),
-    ("Can he do incident response?", "microsoft"), ("Does he mentor people?", "microsoft"), ("What is his degree?", "education"),
-    ("Is he certified?", "education"), ("Where is he based?", "profile"), ("How many years of experience?", "profile"),
-    ("Has he built RAG systems?", "rag-hybrid-search-pipeline"), ("Has he built agents?", "agent-orchestration-system"), ("What is MCP?", "mcp-server-toolkit"),
-    ("Has he done data migration?", "walmart"), ("Does he write tests?", "walmart"), ("What is his current job?", "walmart"),
-    ("Which cloud platforms does he know?", "profile"), ("Does he have experience with Power BI?", "microsoft"),
-]
-REFUSALS = ["What are his salary expectations?", "Does he need visa sponsorship?", "Can he do computer vision?", "What is his favourite food?", "Has he used Kafka?", ""]
+QUESTIONS = Path(__file__).parent / "recruiter_questions.txt"
 
 
-@pytest.mark.parametrize("question, source", ANSWERS)
-def test_answers_come_from_the_right_place(nav, question, source):
-    run = nav.ask(question)
-    assert not run["answer"]["refused"], question
-    assert run["answer"]["citations"][0]["source"] == source
-    assert run["checked"]["passed"] == run["checked"]["quotes"] >= 1
+def recruiter_questions():
+    want = ""
+    for line in QUESTIONS.read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            want = line.strip("[]")
+        elif line and not line.startswith("#"):
+            yield want, line
 
 
-@pytest.mark.parametrize("question", REFUSALS)
-def test_refuses_what_the_record_does_not_cover(nav, question):
-    assert nav.ask(question)["answer"]["refused"]
+def came_back(answer):
+    """What an answer was made of, in the words of recruiter_questions.txt."""
+    repos = {p.repo for p in (*PROJECTS, *KNOWN)}
+    said = ["project" if c.get("id") in repos else c["id"] if c["status"] == "answer" else "skill" if "lead" in c else "quote" for c in answer["citations"]]
+    return sorted({*said, *(["gap"] if answer["missing"] else [])}) or ["no"]
+
+
+def test_recruiters_get_the_right_answer(nav):
+    """About a thousand questions, in plain, rushed and misspelled English."""
+    asked, wrong = 0, []
+    for want, question in recruiter_questions():
+        asked += 1
+        run = nav.ask(question)
+        got = came_back(run["answer"])
+        if want == "gap":
+            right = "gap" in got
+        elif want == "quote":
+            right = got == ["quote"]
+        else:
+            right = got == sorted(set(want.split("+")))
+        if not right or run["checked"]["passed"] != run["checked"]["quotes"]:
+            wrong.append(f"[{want}] {question} -> {got}")
+    assert asked > 900 and not wrong, "\n".join(wrong)
+
+
+def test_every_question_on_the_page_gets_its_own_answer(nav):
+    listed = [a for a in ANSWERS if a.topic]
+    assert len(listed) > 50 and {a.topic for a in listed} == set(TOPICS)
+    for a in ANSWERS:
+        for wording in (a.ask, *a.like):
+            found = nav.record.questions.find(wording)[0]
+            assert a.id in [f["id"] for f in found] or not a.topic, f"{a.id}: {wording} -> {[f['id'] for f in found]}"
+
+
+@pytest.mark.parametrize("question, says", [
+    ("Does he need a visa?", "need visa sponsorship"), ("When can he start?", "two weeks' notice"), ("What salary does he want?", "depends on the role"),
+    ("Remote or hybrid?", "remote, hybrid in New York, or on-site in New York"), ("Would he relocate?", "anywhere in the US"), ("Is he open to C2C?", "full-time roles and to contracts, on W2 or corp-to-corp"),
+    ("Why is he leaving?", "build AI systems with customers"),
+])
+def test_what_only_i_can_say_is_said_as_i_said_it(nav, question, says):
+    quote = nav.ask(question)["answer"]["citations"][0]
+    assert says in quote["quote"] and quote["title"] == "My own answer"
+
+
+@pytest.mark.parametrize("id_", [o[0] for o in OPEN if o[0] != "skill-years"])
+def test_open_questions_claim_nothing(nav, id_):
+    said = nav.record.answer(id_)
+    assert said["open"] and said["quote"].startswith("My record doesn't cover") and "shashank.n.aiml@gmail.com" in said["quote"]
+
+
+def test_one_message_can_ask_several_things(nav):
+    run = nav.ask("Please share visa status, current location, notice period and expected rate")
+    assert [c["id"] for c in run["answer"]["citations"]] == ["visa", "where", "start", "salary"]
+
+
+def test_a_product_that_is_not_on_the_record_is_not_a_yes(nav):
+    for name, closest in (("Airflow", "workflow orchestration"), ("Pinecone", "vector databases"), ("PyTorch", "transformers and deep learning")):
+        answer = nav.ask(f"Do you know {name}?")["answer"]
+        assert not answer["citations"] and answer["missing"][0]["label"] == name and answer["missing"][0]["closest"]["label"].lower() == closest
+
+
+def test_no_answer_offers_the_nearest_questions(nav):
+    answer = nav.ask("What car do you drive to work?")["answer"]
+    assert answer["refused"] and not answer["citations"] and answer["near"]
+    assert nav.ask("Do you know Salesforce?")["answer"]["about"] == "Salesforce"
+    assert nav.ask("")["answer"]["refused"]
+
+
+def test_a_job_post_gets_my_answers_too(nav):
+    run = nav.match("ML Engineer. Python. Hybrid, 3 days a week. No visa sponsorship available. 25% travel.")
+    people = {p["label"]: p for p in run["reading"]["people"]}
+    assert "need visa sponsorship" in people["Visa sponsorship"]["quote"] and people["Travel"]["open"]
+    assert "talk through travel" in run["note"] and "visa" not in run["note"].lower()
 
 
 def test_a_missing_skill_names_the_closest_real_one(nav):

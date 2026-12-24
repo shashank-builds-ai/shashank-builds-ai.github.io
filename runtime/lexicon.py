@@ -41,9 +41,9 @@ SKILLS: tuple[Skill, ...] = (
     S("SQL", _w(r"sql"), _w("sql", "sql server", "kql")),
     S("Java", _w("java")),
     S("KQL", _w("kql", "kusto")),
-    S("R", r"\b(?-i:R)\b(?=,|\)|/| or | and | programming| language)", r"\band R\b"),
+    S("R", r"\b(?-i:R)\b(?=,|\)|/|\?|$| or | and | programming| language)", r"\band R\b"),
     S("C++", r"(?<![a-z0-9])c\+\+"),
-    S("Go", r"\bgolang\b|\b(?-i:Go)\b(?=[,;)/]|\.?$| or | and | a plus| is a| experience| preferred| programming)", r"\bgolang\b", closest="Java"),
+    S("Go", r"\bgolang\b|\b(?-i:Go)\b(?=[,;)/?]|\.?$| or | and | a plus| is a| experience| preferred| programming)", r"\bgolang\b", closest="Java"),
     S("Rust", _w("rust")),
     S("Scala", _w("scala"), closest="Java"),
     S("TypeScript or JavaScript", _w("typescript", "javascript", r"react(?:\.js)?", r"next\.js", r"node(?:\.js)?")),
@@ -72,7 +72,8 @@ SKILLS: tuple[Skill, ...] = (
     S("Computer vision", _w("computer vision", "image (?:recognition|classification)", "opencv")),
     S("Reinforcement learning", _w("reinforcement learning", "rlhf")),
     S("Recommender systems", _w("recommend(?:er|ation) (?:systems?|engines?)", "personali[sz]ation"), r"recommender"),
-    S("Anomaly detection", _w("anomaly detection", "outlier detection", "fraud detection"), r"lane-churn detection|anomaly detection", prefer="gpu-fleet-telemetry-monitor"),
+    S("Anomaly detection", _w("anomaly detection", "outlier detection"), r"lane-churn detection|anomaly detection", prefer="gpu-fleet-telemetry-monitor"),
+    S("Fraud detection", _w("(?:anti-?)?fraud(?: detection| prevention)?", "money laundering", "aml"), r"fraud detection|finds fraud", prefer="banking-transaction-fraud-engine"),
     S("Time series and forecasting", _w("time[- ]series", "forecasting"), r"time series|forecasting"),
     S("Feature engineering", _w("feature engineering")),
     S("Statistics", _w("statistics", "statistical (?:analysis|model(?:s|ing)?|methods)"), r"statistical analysis|statistics"),
@@ -83,6 +84,7 @@ SKILLS: tuple[Skill, ...] = (
     S("MLOps and monitoring", _w("mlops", "model monitoring", "(?:data|model|concept) drift", "ml(?:-| )?ops", "productioni[sz](?:e|ing) (?:ml |machine learning )?models?"), r"mlops|model drift", prefer="ml-drift-detection-monitor"),
     S("Experiment tracking", _w("mlflow", "weights (?:&|and) biases", "wandb"), r"mlflow", closest="LLM evaluation"),
     S("CI/CD", _w("ci/?cd", "continuous (?:integration|delivery|deployment)", "github actions", "jenkins"), r"CI/CD"),
+    S("Git", _w("git"), r"\bGit\b"),
     S("Docker", _w("docker", "containers?", "containeri[sz](?:ed|ation)"), r"docker"),
     S("Kubernetes", _w("kubernetes", "k8s", "eks", "gke", "aks", "helm"), r"kubernetes"),
     S("Terraform", _w("terraform", "infrastructure[- ]as[- ]code", "pulumi", "cloudformation"), r"terraform", closest="Kubernetes"),
@@ -139,11 +141,23 @@ SKILLS: tuple[Skill, ...] = (
 
 BY_LABEL = {s.label: s for s in SKILLS}
 
-# things a record like this cannot settle; the agent hands them to a person
-ASK_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("Work authorization", r"\b(?:visa|sponsorship|work authori[sz]ation|authori[sz]ed to work|citizens?(?:hip)?|green card|h-?1b)\b"),
-    ("Security clearance", r"\b(?:security clearance|ts/sci|secret clearance|clearance)\b"),
-    ("Travel or relocation", r"\b(?:travel|relocat(?:e|ion))\b"),
-    ("Office days", r"\b(?:in[- ]office|hybrid (?:role|schedule|work)|on-?site (?:\d|in|role)|days? (?:a|per) week)\b"),
-    ("Pay", r"\b(?:salary|compensation|base pay|equity)\b"),
+# names of products. Asked about one of these, "something like it" is not a yes
+PRODUCTS = re.compile(_w(
+    "airflow", "dagster", "prefect", "pinecone", "weaviate", "qdrant", "milvus", "chroma(?:db)?", "pgvector", "faiss", "langchain", "langgraph", "llama-?index", "crewai", "autogen", "haystack", "openai", "claude", "anthropic",
+    "gpt(?:-?\\d\\w?)?", "vllm", "triton", "tensorrt(?:-llm)?", "pytorch", "torch", "tensorflow", "keras", "jax", "hugging ?face", "scikit-learn", "sklearn", "xgboost", "lightgbm", "pandas", "numpy", "opencv", "mlflow", "wandb", "github actions",
+    "jenkins", "docker", "kubernetes", "eks", "gke", "aks", "helm", "terraform", "pulumi", "cloudformation", "prometheus", "grafana", "datadog", "opentelemetry", "snyk", "sonarqube", "kafka", "kinesis", "redpanda", "spark", "pyspark", "flink", "beam",
+    "dataflow", "dbt", "snowflake", "bigquery", "redshift", "databricks", "delta lake", "s3", "lambda", "ec2", "sagemaker", "vertex ai", "bedrock", "postgres(?:ql)?", "mysql", "sql server", "mssql", "mongodb", "dynamodb", "cassandra", "redis",
+    "elasticsearch", "opensearch", "neo4j", "fastapi", "flask", "django", "graphql", "grpc", "power ?bi", "tableau", "looker", "cuda", "react(?:\\.js)?", "next\\.js", "node(?:\\.js)?", "typescript", "javascript", "java", "python", "rust", "scala", "golang"), re.I)
+ALIAS = {"sklearn": "scikit-learn", "postgres": "postgresql", "torch": "pytorch", "powerbi": "power bi", "pyspark": "spark", "mssql": "sql server"}
+
+# things only a person can settle, and which of my answers (portfolio/answers.py) settles each one
+ASK_PATTERNS: tuple[tuple[str, str, str], ...] = (
+    ("Visa sponsorship", r"\b(?:visas?|sponsor(?:ship|ed|s)?|work authori[sz]ation|authori[sz]ed to work|citizens?(?:hip)?|green card|permanent residents?|h-?1b)\b", "visa"),
+    ("Office days", r"\b(?:in[- ]office|in[- ]person|hybrid|on-?site|days? (?:a|per) week|remote|return to office)\b", "setup"),
+    ("Relocation", r"\brelocat(?:e|ion|ing)\b", "relocate"),
+    ("Contract terms", r"\b(?:contract(?:[- ]to[- ]hire| (?:role|position|length|duration))|c2c|corp[- ]to[- ]corp|w-?2|1099|months? contract|full[- ]time)\b", "contract"),
+    ("Start date", r"\b(?:immediate (?:start|joiners?)|start (?:date|immediately)|notice period|asap)\b", "start"),
+    ("Pay", r"\b(?:salary|compensation|base pay|pay range|hourly rate)\b", "salary"),
+    ("Travel", r"\btravel(?:ing|ling)?\b", "travel"),
+    ("Security clearance", r"\b(?:security clearance|ts/sci|secret clearance|clearance)\b", "clearance"),
 )

@@ -19,9 +19,9 @@
     rag: {
       about: 'Ask something about my work. Keyword search and vector search each rank the passages, then the two lanes merge by rank.',
       setup(b) {
-        let run = R.asks[R.questions[0]], q = R.questions[0], t = 0; const input = el('input', { type: 'text', id: 'rag-q', 'aria-label': 'Question', value: q }), stat = el('div', {});
-        const show = () => { const r = run.rankings, both = r.keyword.filter(k => r.vector.some(v => v.id === k.id)).length; stat.replaceChildren(stats([[both, 'passages found by both'], [run.checked.passed, 'quotes verified']]), el('p', { style: 'margin-top:12px;color:var(--ink)' }, run.answer.citations.length ? run.answer.citations[0].quote : 'Refused: nothing in the record covers the question.')); t = 0; b.kick(); };
-        const go = async e => { if (e) e.preventDefault(); q = input.value; const res = await b.ask('ask', { question: q }, () => R.asks[q] || R.asks[R.questions[0]]); run = res; show(); };
+        let run = R.ranked, q = run.question, t = 0; const input = el('input', { type: 'text', id: 'rag-q', 'aria-label': 'Question', value: q }), stat = el('div', {});
+        const show = () => { const r = run.rankings, both = r.keyword.filter(k => r.vector.some(v => v.id === k.id)).length; stat.replaceChildren(stats([[both, 'passages found by both'], [run.checked.passed, 'quotes verified']]), el('p', { style: 'margin-top:12px;color:var(--ink)' }, run.answer.citations.length ? run.answer.citations[0].quote : 'Nothing in the record covers that.')); t = 0; b.kick(); };
+        const go = async e => { if (e) e.preventDefault(); q = input.value; const res = await b.ask('ask', { question: q }, () => R.ranked); run = res; show(); };
         b.side(el('form', { onsubmit: go, style: 'display:flex;gap:8px' }, input, el('button', { type: 'submit', class: 'btn main small' }, 'Search')), stat); show();
         return (s, dt) => {
           clear(s); t += dt; const c = s.ctx, { w, h } = s, r = run.rankings, small = w < 560, top = 64, gap = Math.min(66, (h - top - 14) / 6), colW = small ? w * .30 : w * .27, x = [w * .03, w * .5 - colW / 2, w * .97 - colW], y = i => top + 26 + i * gap;

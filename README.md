@@ -6,8 +6,8 @@
 
 A portfolio that opens like a laptop. Click it and the lid lifts, the camera moves into the screen, and the page is a name on black.
 Scroll and the next page slides up over it: a store aisle. From there it is one film through three jobs, in the order of the resume:
-Walmart, Google, Microsoft, with a scene for every project. Then an agent that checks a job post against the record, a wall of 26
-small dashboards, and a cube of skills that comes apart into its 27 blocks and shatters.
+Walmart, Google, Microsoft, with a scene for every project. Then an agent that answers what a recruiter asks and checks a job post
+against the record, a wall of 26 small dashboards, and a cube of skills that comes apart into its 27 blocks and shatters.
 
 Every scene is real geometry, drawn live at the resolution of the screen it is on, up to 8K. There is no video. Python writes the
 page, models the laptop, records the dashboards, and runs inside the page.
@@ -35,19 +35,34 @@ address, so link previews keep their picture.
 
 **Anywhere else.** Upload the contents of `dist/`. It is a static site.
 
+## It keeps itself up to date
+
+Every Monday, early in the morning in New York, GitHub copies every public project, runs its tests in a clean Python and publishes the
+site again with what it found. That covers the tests that pass, the day each project last changed, and the dashboards of projects whose
+code has changed. A new project with at least five passing tests joins the list under the wall, and the agent can quote it. To do it
+any time: Actions, "Test and publish", Run workflow.
+
+A project whose tests cannot run keeps the numbers it had, and so does a dashboard whose new recording disagrees with the claim beside
+it. If the total falls by more than a fifth, nothing is published. The summary of each run says what happened. The work is in
+`tools/refresh.py`, and what it learns is in `data/github.json`.
+
+It never writes the words. A new project is introduced by the description in its own `pyproject.toml` until it gets a better name and
+line in `WORDS`, in `portfolio/content.py`, and a dashboard is still drawn by hand.
+
 ## Change it
 
 | To change | Edit |
 | --- | --- |
 | Name, bio, jobs, projects, skills, contact details | `portfolio/content.py` |
-| What the agent may quote | `portfolio/corpus.py` |
+| What recruiters ask, and the answers | `portfolio/answers.py` |
+| What else the agent may quote | `portfolio/corpus.py` |
 | Which job-post terms the agent recognises | `runtime/lexicon.py` |
 | Colours and type | `portfolio/tokens.py` |
 | Words and layout of a section, and how long each moment lasts | `portfolio/sections.py` |
 | A 3D scene | `web/js/` (`store`, `sorter`, `dock`, `rack`, `plan`, `road`, `marbles`, `hall`, `cube`) |
 | A project's dashboard | `web/js/boards-ai.js`, `web/js/boards-ops.js` |
 
-After changing `corpus.py` or anything in `runtime/`, run `python -m portfolio.recordings`, then `python build.py`. The build stops
+After changing `answers.py`, `corpus.py` or anything in `runtime/`, run `python -m portfolio.recordings`, then `python build.py`. The build stops
 if a colour is unreadable, a listed skill has no proof, or a project has no recording. The tests fail if a career number is not on the
 resume, a bullet is missing, the jobs are out of order, or a dashboard disagrees with the claim beside it.
 
@@ -64,6 +79,7 @@ web/js/projects.js    the wall, and the window a dashboard opens into; chart.js 
 web/js/lab.js         six projects that run their own Python in the tab
 runtime/              Python that runs in the visitor's browser, and in serve.py
   navigator.py        the agent: plan, search, verify, draft, ask permission
+  questions.py        finds the answers that fit a question, however it is worded or misspelled
   bench.py            the six live systems
   packages/           unmodified modules from Shashank's repositories (see PROVENANCE.json)
 studio/laptop.py      the laptop, modelled with Blender's Python API and packed as web/models/laptop.js
@@ -85,6 +101,10 @@ they answer. Nothing is typed in by hand. Pressing "Run its Python here" on six 
 There is no language model: the planner is rules, so the same post always gives the same answer. It refuses what the record does not
 cover, and it cannot open an email until someone approves.
 
+A question goes to the answers in `portfolio/answers.py` first, and one message can get several of them. If none fits, the agent looks
+for proof of the skill it names, then for a sentence that covers it. Failing that, it says so and offers the nearest questions it can
+answer. `tests/recruiter_questions.txt` holds 989 ways of asking, each with the kind of answer it must get.
+
 **Python in the browser** is CPython compiled to WebAssembly by [Pyodide](https://pyodide.org), loaded from a CDN when a visitor gets
 close to the agent. If it cannot start, recorded runs of the same code play instead, and the page says so. Some hosts only let a page
 load its own files. For those, run `python tools/python_runtime.py` once before `build.py`: the site then carries its own copy of
@@ -98,7 +118,10 @@ Press **X** on the page to see the frame rate, the picture size, and the Python 
 
 ## Refresh the data
 
+Most of this happens by itself every week. By hand:
+
 ```bash
+python tools/refresh.py                                                  # everything the weekly run does, about ten minutes
 python tools/record_projects.py --repos ../repos                         # all 26 dashboards, about three minutes
 python tools/vendor.py ../repos                                          # packages from GitHub checkouts
 python -m portfolio.detector ../repos/google-maps-lane-churn-detection   # needs scikit-learn and pandas

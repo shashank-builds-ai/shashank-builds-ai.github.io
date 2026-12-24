@@ -22,7 +22,7 @@
   tabs.forEach((t, i) => { t.addEventListener('click', () => pick(i)); t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { pick(1 - i); tabs[1 - i].focus(); } }); });
 
   /* ---------- the route: one stop per step ---------- */
-  const STOPS = { read: ['Read', 'the job post'], search: ['Search', 'my record'], verify: ['Verify', 'every quote'], draft: ['Draft', 'a note'], contact: ['Send', 'only if you approve'], answer: ['Answer', 'from quotes, or refuse'] };
+  const STOPS = { read: ['Read', 'the job post'], search: ['Search', 'my record'], verify: ['Verify', 'every quote'], draft: ['Draft', 'a note'], contact: ['Send', 'only if you approve'], answer: ['Answer', 'or say no'] };
   function route(list, ids) {
     const items = {}; list.style.gridTemplateColumns = innerWidth > 640 ? `repeat(${ids.length},minmax(0,1fr))` : '';
     list.replaceChildren(...ids.map(id => items[id] = el('li', {}, el('b', {}, STOPS[id][0]), el('span', {}, STOPS[id][1]))));
@@ -50,12 +50,12 @@
   function results(run, live, ms) {
     const all = run.results, found = all.filter(r => r.status !== 'gap').length;
     if (!all.length) { out.replaceChildren(el('p', { class: 'lead' }, 'I could not find any requirements in that text. Paste the full job post, including the part that lists what they are looking for.')); return; }
-    const people = run.reading.people.map(p => p.label.toLowerCase());
+    const people = run.reading.people, block = (icon, colour, title, count, rows) => el('section', { class: 'group' }, el('h3', {}, mark(icon, colour), title, el('em', {}, String(count))), rows);
+    const group = g => { const [keys, title, icon, colour] = GROUPS[g], list = all.filter(r => keys.includes(r.status)); return list.length ? block(icon, colour, title, list.length, list.map((r, i) => row(r, i === 0 && g !== 2))) : null; };
+    const together = people.length ? block('arrow', 'var(--go)', 'Working together', people.length, people.map(p => el('details', { open: !p.open }, el('summary', {}, el('span', {}, p.label), el('span', {}, p.open ? 'ask me' : 'my own answer')), el('blockquote', {}, p.quote)))) : null;
     out.replaceChildren(
       el('div', { class: 'score' }, el('strong', {}, String(found), el('small', {}, ` of ${all.length}`)), el('p', { class: 'lead' }, `requirements backed by evidence. ${run.checked.passed} of ${run.checked.quotes} quotes checked word for word${live ? `, in ${Math.round(ms)} ms on your machine` : ''}.`)),
-      el('div', {},
-        people.length ? el('p', { class: 'note' }, `The post also mentions ${people.length > 1 ? people.slice(0, -1).join(', ') + ' and ' + people.at(-1) : people[0]}. My record can't settle that, so please ask me.`) : null),
-      el('div', { class: 'result-grid' }, GROUPS.map(([keys, title, icon, colour], g) => { const list = all.filter(r => keys.includes(r.status)); return list.length ? el('section', { class: 'group' }, el('h3', {}, mark(icon, colour), title, el('em', {}, String(list.length))), list.map((r, i) => row(r, i === 0 && g !== 2))) : null; })),
+      el('div', { class: 'result-grid' }, el('div', {}, group(0), group(2), together), el('div', {}, group(1), group(3))),
       gate(run, live), trail(run.trail));
   }
   function gate(run, live) {
@@ -105,23 +105,33 @@
   play(track, R.match, false); results(R.match, false);
 
   /* ---------- asking a question ---------- */
-  const field = $('question'), said = $('ask-out');
+  const field = $('question'), said = $('ask-out'), EMAIL = 'shashank.n.aiml@gmail.com';
+  const write = q => el('a', { class: 'btn small', href: `mailto:${EMAIL}?subject=${encodeURIComponent('A question from your portfolio')}&body=${encodeURIComponent(`Hi Shashank,\n\n${q}\n`)}` }, 'Email me');
+  const from = c => { if (!c.title) return null; if (!c.href || c.href === '#contact') return el('span', { class: 'from' }, c.title); const a = cite(c.href, c.title); a.className = 'from'; return a; };      // my own answers have nothing to look up
   function answer(run, q, live, ms) {
     const a = run.answer, list = el('ol', { class: 'route' }), r = route(list, ['search', 'answer', 'verify']);
-    const missing = a.missing.map(m => el('p', {}, `I found no ${m.label} on my record.`, m.closest ? ` The closest is ${m.closest.label}: “${m.closest.quote}” ` : ' ', m.closest ? el('a', { href: m.closest.href }, m.closest.title) : null));
+    const lines = a.citations.map(c => el('p', {}, c.lead ? el('b', {}, `${c.lead} `) : null, c.quote, ' ', from(c)));
+    const missing = a.missing.map(m => el('p', {}, el('b', {}, `No ${m.label} on my record.`), ...(!m.closest ? [] : a.citations.some(c => c.quote === m.closest.quote) ? [` The closest is ${m.closest.label}.`] : [` The closest is ${m.closest.label}: ${m.closest.quote} `, from(m.closest)])));
+    const none = a.refused ? [el('p', {}, a.about ? `I found nothing about ${a.about} on my record, and the agent won't guess.` : "My record doesn't cover that, and the agent won't guess.")] : [];
+    const near = a.refused && a.near && a.near.length ? el('div', { class: 'near' }, el('p', { class: 'note' }, 'Closest questions I have answered:'), el('div', { class: 'chips' }, a.near.map(chip))) : null;
     said.replaceChildren(
-      el('div', { class: 'said' }, a.citations.length ? a.citations.map(c => el('p', {}, c.quote, ' ', el('a', { href: c.href }, c.title))) : missing.length ? missing : [el('p', {}, 'My record does not answer that, so the agent will not either.'), el('p', {}, el('a', { href: '#contact' }, 'Ask me directly'))]),
-      el('div', {}, list, el('p', { class: 'note', style: 'margin:16px 0 8px' }, live ? `Answered in ${Math.round(ms)} ms on your machine.` : 'Recorded run.'), trail(run.trail)));
+      el('div', { class: 'said' }, lines, missing, none, a.refused || a.citations.some(c => c.email) ? el('div', { class: 'row' }, write(q)) : null, near),
+      el('div', {}, list, el('p', { class: 'note', style: 'margin:16px 0 8px' }, live ? `Answered in ${Math.round(ms)} ms on your machine.` : 'Answered ahead of time, by the same agent.'), trail(run.trail)));
     play(r, run, live && !reduced);
   }
+  const chip = q => el('button', { type: 'button', onclick: () => { ask(q); if (!$('ask-form').contains(document.activeElement)) field.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); } }, q);
+  let turn = 0;
   async function ask(q) {
-    q = q.trim(); if (!q) { field.focus(); return; } field.value = q; said.style.opacity = .4;
-    try { await Py.whenLive(); const { value, ms } = await Py.call('ask', { question: q }); answer(value, q, true, ms); }
-    catch (e) { const rec = R.asks[q]; if (rec) answer(rec, q, false); else said.replaceChildren(el('p', { class: 'lead' }, 'This browser could not run the agent. The suggested questions above have recorded answers.')); }
-    finally { said.style.opacity = 1; }
+    q = q.trim(); if (!q) { field.focus(); return; } const mine = ++turn, plain = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), same = Object.keys(R.asks).find(k => plain(k) === plain(q)); field.value = q;
+    if (!Py.live && same) { answer(R.asks[same], q, false); return; }      // answered ahead of time: no need to wait for Python
+    said.style.opacity = .4;
+    try { await Py.whenLive(); const { value, ms } = await Py.call('ask', { question: q }); if (mine === turn) answer(value, q, true, ms); }
+    catch (e) { if (mine === turn) said.replaceChildren(el('div', { class: 'said' }, el('p', {}, 'Python could not start in this browser, so I can only answer the questions listed below.'), el('div', { class: 'row' }, write(q)))); }
+    finally { if (mine === turn) said.style.opacity = 1; }
   }
   $('ask-form').addEventListener('submit', e => { e.preventDefault(); ask(field.value); });
-  $('suggested').append(...R.questions.map(q => el('button', { type: 'button', onclick: () => ask(q) }, q))); answer(R.asks[R.questions[0]], R.questions[0], false);
+  $('suggested').append(...R.questions.map(chip)); answer(R.asks[R.questions[0]], R.questions[0], false);
+  $('answered').append(...SITE.answered.map(([topic, list]) => el('section', {}, el('h3', {}, topic), el('ul', {}, list.map(q => el('li', {}, chip(q)))))));
 
   /* start Python as the visitor gets close, unless they are saving data or on a phone */
   const thrifty = (navigator.connection && navigator.connection.saveData) || innerWidth < 700;

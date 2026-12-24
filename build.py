@@ -21,9 +21,11 @@ import tokenize
 from pathlib import Path
 
 from portfolio import sections, tokens
+from portfolio.answers import ANSWERS, TOPICS
 from portfolio.content import GITHUB, GROUPS, JOBS, LINKEDIN, NAME, PROJECTS, SKILLS
 from portfolio.corpus import documents
 from portfolio.markup import Markup, h, join, raw
+from portfolio.recordings import QUESTIONS, asked
 from portfolio.sections import SIGNALS
 
 HERE = Path(__file__).resolve().parent
@@ -122,7 +124,8 @@ def site_data() -> dict:
     detector = {k: v for k, v in read("detector").items() if k != "probe"}
     telemetry = {k: v for k, v in read("telemetry").items() if k != "expected"}
     return {
-        "signals": {k: str(v) for k, v in SIGNALS.items()}, "detector": detector, "telemetry": telemetry, "recordings": read("recordings"),
+        "signals": {k: str(v) for k, v in SIGNALS.items()}, "detector": detector, "telemetry": telemetry, "recordings": {**read("recordings"), "questions": QUESTIONS, "asks": asked()},
+        "answered": [[topic, [a.ask for a in ANSWERS if a.topic == topic]] for topic in TOPICS],
         "groups": GROUPS, "projects": [{"repo": p.repo, "name": p.name, "group": p.group, "problem": p.problem, "does": p.does, "result": p.result, "basis": p.basis, "tests": p.tests,
                                         "notes": p.notes, "url": p.url, "bench": p.bench if p.bench != "agent" else ""} for p in PROJECTS],
         "proof": proof(), "documents": documents(), "runtime": runtime_files(), "python": python_source(),

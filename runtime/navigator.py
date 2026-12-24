@@ -8,6 +8,10 @@ It runs on two of Shashank's own packages, unmodified:
 
 There is no language model here and it does not pretend otherwise. The planner
 is a short list of rules, so the same posting always gives the same result.
+
+A question is answered from the first of these that fits: an answer I have written
+(portfolio/answers.py), the proof of a skill, or a sentence that covers the question.
+If none does, the agent says so.
 """
 
 from __future__ import annotations
@@ -26,7 +30,8 @@ from rag_hybrid import Citation, Document, ExtractiveAnswerer, HybridRetriever, 
 from rag_hybrid.answering import split_sentences
 from rag_hybrid.tokenize import tokenize
 
-from lexicon import ASK_PATTERNS, BY_LABEL, SKILLS, Skill
+from lexicon import ALIAS, ASK_PATTERNS, BY_LABEL, PRODUCTS, SKILLS, Skill
+from questions import Questions
 
 EMAIL = "shashank.n.aiml@gmail.com"
 YEARS = 5
@@ -38,6 +43,9 @@ FILLER = frozenset(
     "what's whats where's who's really actually kind sort give example examples some much like built build "
     "system systems project projects skill skills familiar comfortable handle handled people things thing happened".split()
 )
+# words that turn up in the record but never say what a question is about
+VAGUE = frozenset("run runs running team teams market markets report reports version second person people time times day days week weeks number numbers list open read set call name long level line state case cost order orders "
+                  "store stores change changes work works real live life early free wrong right best good big great whole full small every single make made take takes give giving need needs want ask asks answer answers question".split())
 # words people use for things the record calls something else
 SYNONYMS = {
     "degree": "degree master science", "education": "degree master science", "study": "degree master science",
@@ -59,10 +67,21 @@ class Record:
 
     def __init__(self, documents: list[dict]) -> None:
         self.meta = {d["source"]: d for d in documents}
-        self.chunks = chunk_documents(
-            [Document(source=d["source"], text=d["text"]) for d in documents], max_chars=700, overlap=80
-        )
+        cut = lambda docs: chunk_documents([Document(source=d["source"], text=d["text"]) for d in docs], max_chars=700, overlap=80)
+        self.answers = [d for d in documents if d["kind"] == "answer"]
+        self.chunks = cut([d for d in documents if d["kind"] != "answer"])          # the evidence
+        self.said = {c.source: c for c in cut(self.answers)}                        # what I have written myself
         self.retriever = HybridRetriever(self.chunks, candidate_pool=24)
+        self.vocabulary = {w for c in self.chunks for w in tokenize(c.text)}
+        self.questions = Questions(self.answers, [d["text"] for d in documents] + [s.asks for s in SKILLS])
+
+    def uses(self, word: str) -> bool:
+        stem = word[:-1] if len(word) > 4 and word.endswith("s") else word
+        return word in SYNONYMS or any(v == word or v.startswith(stem) for v in self.vocabulary)
+
+    def spread(self, word: str) -> int:
+        """How many passages use a word. One that is everywhere says little."""
+        return sum(any(v.startswith(word.removesuffix("s")) for v in tokenize(c.text)) for c in self.chunks)
 
     def tier(self, source: str) -> str:
         if source in ROLES:
@@ -71,11 +90,18 @@ class Record:
             return "listed"
         return self.meta[source]["kind"]
 
-    def prove(self, skill: Skill) -> dict | None:
+    def answer(self, id_: str) -> dict:
+        """One of my own answers, whole, as a quote like any other."""
+        doc = next(d for d in self.answers if d["id"] == id_)
+        return {**self.cite(self.said[doc["source"]], doc["say"], "answer"), "id": id_, "open": bool(doc.get("open")), "email": bool(doc.get("email"))}
+
+    def prove(self, skill: Skill, inside: str = "") -> dict | None:
         """The best verbatim sentence for a skill: a job first, a list last."""
         ranked = [hit.chunk for hit in self.retriever.search(skill.label, top_k=24)]
         seen = {c.chunk_id for c in ranked}
         ranked += [c for c in self.chunks if c.chunk_id not in seen]
+        if inside:
+            ranked = [c for c in ranked if c.source == inside]
         if skill.prefer:
             ranked.sort(key=lambda c: c.source != skill.prefer)     # stable: the preferred repository leads its tier
         ranked.sort(key=lambda c: RECENT.get(c.source, len(RECENT)))    # and among jobs, the current one leads
@@ -86,6 +112,19 @@ class Record:
                 for sentence in split_sentences(chunk.text):
                     if skill.proof_re.search(sentence):
                         return self.cite(chunk, sentence, tier)
+        return None
+
+    def named(self, name: str, inside: str = "") -> dict | None:
+        """The best sentence that says this very name: a job first, the current one before the others."""
+        plain = ALIAS.get(name.lower(), name)
+        says = re.compile(r"(?<![A-Za-z0-9])" + re.escape(plain.removesuffix("s") if len(plain) > 3 else plain) + r"s?(?![a-z0-9])", re.I)
+        chunks = sorted((c for c in self.chunks if not inside or c.source == inside), key=lambda c: RECENT.get(c.source, len(RECENT)))
+        for tier in ("work", "credential", "project", "listed"):
+            for chunk in chunks:
+                if self.tier(chunk.source) == tier:
+                    for sentence in split_sentences(chunk.text):
+                        if (hit := says.search(sentence)) and not re.search(r"\b(?:without|not|no)\s+$", sentence[:hit.start()], re.I):
+                            return self.cite(chunk, sentence, tier)
         return None
 
     def cite(self, chunk, sentence: str, tier: str) -> dict:
@@ -132,8 +171,8 @@ def read_posting(text: str) -> dict:
                 asks.append({"label": skill.label, "because": _trim(line), "group": skill.group})
     years = [int(m.group(1)) for m in YEARS_RE.finditer(text) if int(m.group(1)) <= 25]
     degree = [m.group(1).lower() for m in DEGREE_RE.finditer(text)]
-    people = [{"label": label, "because": _trim(next((l for l in lines if re.search(p, l, re.I)), ""))}
-              for label, p in ASK_PATTERNS if re.search(p, text, re.I)]
+    people = [{"label": label, "because": _trim(next((l for l in lines if re.search(p, l, re.I)), "")), "answer": answer}
+              for label, p, answer in ASK_PATTERNS if re.search(p, text, re.I)]
     return {
         "title": _title_case(title.group(1)) if title else "",
         "asks": asks,
@@ -319,6 +358,8 @@ class Navigator:
                     if near:
                         entry["closest"] = {"label": skill.closest, **near}
             results.append(entry)
+        for ask in reading["people"]:
+            ask |= self.record.answer(ask["answer"])
         order = {"work": 0, "credential": 1, "project": 2, "listed": 3, "gap": 4}
         results.sort(key=lambda r: order[r["status"]])
         self.board["results"] = results
@@ -331,14 +372,16 @@ class Navigator:
             quotes = answer["citations"] + [m["closest"] for m in answer["missing"] if "closest" in m]
         else:
             quotes = [r for r in self.board["results"] if r["status"] != "gap"]
-            quotes += [r["closest"] for r in self.board["results"] if "closest" in r]
+            quotes += [r["closest"] for r in self.board["results"] if "closest" in r] + self.board["reading"]["people"]
         checks = verify_citations(
-            [Citation(chunk_id=q["chunk_id"], source=q["source"], quote=q["quote"]) for q in quotes], self.record.chunks)
+            [Citation(chunk_id=q["chunk_id"], source=q["source"], quote=q["quote"]) for q in quotes], [*self.record.chunks, *self.record.said.values()])
         passed = sum(c.valid for c in checks)
         self.board["checked"] = {"quotes": len(checks), "passed": passed}
         if passed != len(checks):
             raise ValueError(next(c.problem for c in checks if not c.valid))
-        return f"{passed} of {len(checks)} quotes are word for word" if checks else "Nothing to verify"
+        if not checks:
+            return "Nothing to verify"
+        return f"{passed} of {len(checks)} quotes are word for word" if len(checks) > 1 else "The quote is word for word"
 
     def _write_note(self) -> str:
         reading, results = self.board["reading"], self.board["results"]
@@ -353,7 +396,7 @@ class Navigator:
             parts.append("You have built this in the open: " + _join([_soften(r["label"]) for r in built]) + ".")
         if gaps:
             parts.append("I did not find " + _join([_soften(r["label"]) for r in gaps], "or") + ", so I'd like to ask about that.")
-        people = reading["people"]
+        people = [p for p in reading["people"] if p["open"]]
         if people:
             parts.append("I'd also want to talk through " + _join([_soften(p["label"]) for p in people]) + ".")
         parts.append("Are you free for a call this week?\n")
@@ -369,55 +412,104 @@ class Navigator:
 
     # -- tools: answering a question ------------------------------------------
     def _search_question(self) -> str:
-        words = [w for w in tokenize(self.board["question"]) if w not in FILLER]
-        query = " ".join(SYNONYMS.get(w, w) for w in words)
-        self.board["query"], self.board["terms"] = query, words
+        found, text, sure = self.record.questions.find(self.board["question"])
+        if not sure and any(k.asked_in(text) for k in SKILLS):
+            found = []                                          # a named skill says more than a similar sentence
+        self.board["found"], self.board["text"] = found, text
+        terms = [w for w in tokenize(text) if w not in FILLER and not w.isdigit()]
+        query = " ".join(SYNONYMS.get(w, w) for w in terms)
+        self.board["query"], self.board["terms"] = query, terms
         pool = 24
-        keyword = self.record.retriever.bm25.search(query, top_k=pool) if words else []
-        vector = self.record.retriever.dense.search(query, top_k=pool) if words else []
-        merged = self.record.retriever.search(query, top_k=8) if words else []
-        self.board["hits"] = merged
-        name = lambda h: {"id": h.chunk.chunk_id, "title": self.record.meta[h.chunk.source]["title"],
-                          "heading": h.chunk.heading_path[-1] if h.chunk.heading_path else "",
-                          "href": self.record.meta[h.chunk.source]["href"], "score": round(h.score, 3)}
-        self.board["rankings"] = {"keyword": [name(h) for h in keyword[:6]], "vector": [name(h) for h in vector[:6]],
-                                  "merged": [name(h) for h in merged[:6]]}
-        return f"{len({h.chunk.chunk_id for h in keyword} | {h.chunk.chunk_id for h in vector})} passages ranked two ways"
+        keyword = self.record.retriever.bm25.search(query, top_k=pool) if terms else []
+        vector = self.record.retriever.dense.search(query, top_k=pool) if terms else []
+        merged = self.board["hits"] = self.record.retriever.search(query, top_k=8) if terms else []
+        self.board["rankings"] = {k: [{"id": h.chunk.chunk_id, "title": self.record.meta[h.chunk.source]["title"], "heading": h.chunk.heading_path[-1] if h.chunk.heading_path else ""} for h in hits[:6]] for k, hits in (("keyword", keyword), ("vector", vector), ("merged", merged))}
+        passages = len({h.chunk.chunk_id for h in keyword} | {h.chunk.chunk_id for h in vector})
+        ready = f"{len(found)} answer{'s' * (len(found) != 1)} I've written" if found else ""
+        return " and ".join(x for x in (ready, f"{passages} passage{'s' * (passages != 1)}" if passages else "") if x) or "nothing"
 
     def _answer(self) -> str:
-        """Known skills first, then the extractive answerer, then an honest refusal."""
-        question, record = self.board["question"], self.record
-        chosen: list[dict] = []
-        roles = [r for r in ROLES if r in self.board["terms"]]
-        if roles and set(self.board["terms"]) <= set(ROLES) | {"job", "role", "team"}:
-            # "what did he do at X": introduce the job, then its first achievement
-            for role in roles[:2]:
-                for chunk in [c for c in record.chunks if c.source == role][:2]:
-                    chosen.append(record.cite(chunk, split_sentences(chunk.text)[0], "work"))
-        asked = [k for k in SKILLS if k.asked_in(question) and k.label not in ("Shipping to production", "Machine learning")][:2]
-        missing = []
-        for skill in asked:
-            proof = record.prove(skill)
-            if proof:
-                chosen.append(proof)
-            else:
+        """My own answers first, then the proof of a skill, then a sentence that covers the question, then an honest no."""
+        text, found, record = self.board["text"], self.board["found"], self.record
+        parts: list[dict] = []
+        missing: list[dict] = []
+        named = [a for a in found if "*" in a["skills"]]
+        if named:                                               # asked about one project: let it introduce itself
+            found = named[:2]
+        covered = {label for a in found for label in a["skills"]}
+        typed = self.board["question"]
+        asked = [k for k in SKILLS if (k.asked_in(text) or k.asked_in(typed)) and not covered & {k.label, "*"} and k.label not in ("Shipping to production", "Machine learning")]
+        company = next((r for r in ROLES if re.search(rf"\b{r}\b", text)), "")
+        counted = re.search(r"\bhow (?:many|much)\b.{0,20}\b(?:years?|experience)\b|\byears of\b|\bhow long\b", text)
+        if asked and (all(a["broad"] for a in found) or {a["id"] for a in found} <= {"rating", "years"}):
+            # about a skill: "how many years of SQL", "did you use Python at Google"
+            found = [a for a in found if a["id"] == "rating"] or ([record.questions.by_id["skill-years"]] if counted else [])
+        elif found and not all(a["broad"] or a["id"] in ("tests", "scale", "design", "pipelines") for a in found):
+            asked = [k for k in asked if k.group == "tech"] if len(found) > 1 or re.search(r"\b(?:and|also)\b|\?.+\?", text) else []
+        elif found:
+            asked = []
+        if len(found) == 1 and found[0]["id"] in ROLES and not re.search(r"\byour?\b", text):
+            own = set(re.findall(r"[a-z]+", re.sub(r"\\[a-zA-Z]", " ", found[0]["when"]))) | {"detail", "details", "job", "role", "responsibilities", "team"}
+            if any(w not in own for w in self.board["terms"]):
+                found = []                                      # it names a company, but it is not about me
+        for one in found[:6]:
+            parts.append(record.answer(one["id"]))
+        plain = re.match(r"^(?:(?:and|also|so|ok|okay|hi|hello|hey|great|thanks)[, ]+)*(?:do|did|have|are|can|could|is|any|were|would|got)\b", text) or re.search(r"\b(?:experience|familiar|proficient|knowledge|exposure|comfortable|skilled)\b", text)
+        for skill in asked[:4]:
+            name = (re.search(skill.asks, text, re.I) or re.search(skill.asks, typed, re.I))[0]
+            same = re.search(re.escape(name), typed, re.I)
+            name = same[0] if same else name
+            proof = (record.named(name, company) or record.prove(skill, company) if company else None) or record.named(name)
+            if not proof and PRODUCTS.fullmatch(name) and record.prove(skill):
+                # asked for a product by name, such as Airflow: the kind of work is there, the product is not
+                missing.append({"label": name, "closest": {"label": _soften(skill.label), **record.prove(skill)}})
+                continue
+            proof = proof or record.prove(skill)
+            if not proof:
                 near = record.prove(BY_LABEL[skill.closest]) if skill.closest else None
-                missing.append({"label": skill.label, **({"closest": {"label": skill.closest, **near}} if near else {})})
-        result = ExtractiveAnswerer(max_sentences=3, min_coverage=0.34).answer(self.board["query"], self.board["hits"])
-        if not result.refused and not missing:
-            by_id = {h.chunk.chunk_id: h.chunk for h in self.board["hits"]}
-            terms = set(tokenize(self.board["query"]))
-            share = [len(terms & set(tokenize(c.quote))) / len(terms) for c in result.citations]
-            for cited, covered in zip(result.citations, share):
-                if covered >= max(0.34, 0.8 * share[0]):
-                    chosen.append(record.cite(by_id[cited.chunk_id], cited.quote, record.tier(cited.source)))
+                missing.append({"label": name, **({"closest": {"label": _soften(skill.closest), **near}} if near else {})})
+            elif proof:
+                lead = {"work": "yes, at work.", "credential": "yes.", "project": "yes, in my own projects.", "listed": "it's on my resume."}[proof["status"]]
+                if company and proof["source"] != company:
+                    lead = f"not at {company.capitalize()}, as far as my record says. This is where I used it."
+                parts.append({**proof, "lead": f"{skill.label if skill.label.lower() in name.lower() or not PRODUCTS.fullmatch(name) else name}: {lead}" if len(asked) > 1 else lead[:1].upper() + lead[1:] if plain else ""})
+        reason = ""
+        if not parts and not missing:
+            # a word the record has never used means the question is about something else
+            terms = self.board["terms"]
+            strange = [w for w in terms if not self.record.uses(w)]
+            telling = [w for w in terms if w not in VAGUE and w not in strange and self.record.spread(w) <= 6]
+            result = ExtractiveAnswerer(max_sentences=3, min_coverage=.75 if strange or len(terms) < 3 else .5).answer(self.board["query"], self.board["hits"])
+            if result.refused or not telling:
+                reason = result.reason or "nothing in the record matches"
+            else:
+                by_id, terms = {h.chunk.chunk_id: h.chunk for h in self.board["hits"]}, set(tokenize(self.board["query"]))
+                share = [len(terms & set(tokenize(c.quote))) / len(terms) for c in result.citations]
+                parts = [record.cite(by_id[c.chunk_id], c.quote, record.tier(c.source)) for c, s in zip(result.citations, share) if s >= max(.5, .8 * share[0])][:2]
         unique: list[dict] = []
-        for quote in chosen:
-            if quote["quote"] not in {u["quote"] for u in unique}:
-                unique.append(quote)
-        reason = "" if unique else (result.reason or "nothing in the record matches")
-        self.board["answer"] = {"refused": not unique, "reason": reason, "citations": unique[:2], "missing": missing}
-        return "Refused: the record does not cover this" if not unique else f"Answered from {len(unique[:2])} passage{'s' * (len(unique[:2]) != 1)}"
+        for part in parts:
+            if part["quote"] not in {u["quote"] for u in unique}:
+                unique.append(part)
+        self.board["answer"] = {"refused": not unique and not missing, "reason": reason, "citations": unique, "missing": missing,
+                                **({"about": self._about(), "near": record.questions.near(text)} if not unique and not missing else {})}
+        if not unique:
+            return "Nothing on that" if not missing else f"No {_join([m['label'] for m in missing], 'or')} on my record"
+        mine = sum(p["status"] == "answer" for p in unique)
+        return " and ".join(x for x in (f"{mine} answer{'s' * (mine != 1)} of my own" if mine else "", f"{len(unique) - mine} quote{'s' * (len(unique) - mine != 1)}" if len(unique) > mine else "") if x)
+
+    def _about(self) -> str:
+        """What an unanswered question was about, in the visitor's own words, when that is easy to tell."""
+        asked = _ABOUT.search(self.board["text"])
+        if not asked:
+            return ""
+        thing = " ".join(asked[1].split()[:5]).strip(" .,;:!?\"'")
+        same = re.search(re.escape(thing), self.board["question"], re.I)
+        return (same[0] if same else thing) if thing and not re.fullmatch(r"(?:it|that|this|them|these|those|things?)", thing) else ""
+
+
+_ABOUT = re.compile(
+    r"\b(?:do you (?:know|use|have (?:any |some )?(?:experience|knowledge|exposure|background) (?:with|in|of|on|using|to)|work with|understand)|have you (?:ever |also )?(?:used|worked (?:with|on|in)|done|tried|touched|coded in)|"
+    r"(?:experience|experienced|familiar|proficient|comfortable|skilled|expert|exposure|knowledge|good) (?:with|in|of|to|using|on|at))\s+(?:any |the |a |an )?([^?,;]+)")
 
 
 def _join(items: list[str], word: str = "and") -> str:

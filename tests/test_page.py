@@ -12,7 +12,7 @@ import pytest
 
 import build
 from portfolio import tokens
-from portfolio.content import GITHUB, JOBS, LINKEDIN, PROJECTS, SKILLS
+from portfolio.content import GITHUB, JOBS, LINKEDIN, NEWER, PROJECTS, SKILLS
 from portfolio.markup import h
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,7 +63,7 @@ def test_every_reference_resolves(page):
 
 
 def test_outside_links_go_only_to_known_places(page):
-    allowed = {LINKEDIN, GITHUB, "mailto:shashank.n.aiml@gmail.com"} | {p.url for p in PROJECTS}
+    allowed = {LINKEDIN, GITHUB, f"{GITHUB}?tab=repositories", "mailto:shashank.n.aiml@gmail.com"} | {p.url for p in (*PROJECTS, *NEWER)}
     assert {h for h in page.links if not h.startswith("#")} <= allowed
 
 
@@ -83,8 +83,8 @@ def test_every_bullet_has_a_beat_in_the_order_of_the_resume(html):
 
 
 def test_every_project_says_where_it_stands_in_its_job(html):
-    said = re.findall(r"<span>Project (\d+) of (\d+) at (\w+)</span>", html)
-    assert said == [(str(i + 1), str(len(job.work)), job.id.capitalize()) for job in JOBS.values() for i in range(len(job.work))]
+    said = re.findall(r'<span><span class="vh">Project (\d+) of (\d+): </span>([\w/ -]+) at (\w+)</span>', html)
+    assert said == [(str(i + 1), str(len(job.work)), work.kind, job.id.capitalize()) for job in JOBS.values() for i, work in enumerate(job.work)]
     for bars in re.findall(r'<span class="bars" aria-hidden="true">(.*?)</span>', html):
         marks = re.findall(r"<i(?: class=\"(\w+)\")?>", bars)
         assert marks.count("now") == 1 and marks == ["past"] * marks.index("now") + ["now"] + [""] * (len(marks) - marks.index("now") - 1)

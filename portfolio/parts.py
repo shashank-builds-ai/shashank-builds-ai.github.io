@@ -41,10 +41,10 @@ def opening(job: Job) -> tuple[str, Markup]:
 
 
 def naming(job: Job, index: int) -> Markup:
-    """A project's name, under its place in the job. The film shows this part first, large, then sets it at the head of the words."""
-    total = len(job.work)
+    """A project's name, under the kind of work it was. The marks show where it stands among the others."""
+    work, total = job.work[index], len(job.work)
     bars = h.span([h.i(cls="past" if i < index else "now" if i == index else None) for i in range(total)], cls="bars", aria_hidden="true")
-    return h.div(h.div(h.p(bars, h.span(f"Project {index + 1} of {total} at {job.id.capitalize()}"), cls="count"), h.h3(job.work[index].title, cls="head")), cls="naming")
+    return h.div(h.div(h.p(bars, h.span(h.span(f"Project {index + 1} of {total}: ", cls="vh"), f"{work.kind} at {job.id.capitalize()}"), cls="count"), h.h3(work.title, cls="head")), cls="naming")
 
 
 def bullet(job: Job, index: int, id_: str, scene: str, *play, long: float = 1.7, beside: Markup | None = None) -> tuple[str, Markup]:

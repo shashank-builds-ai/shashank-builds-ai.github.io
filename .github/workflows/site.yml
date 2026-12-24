@@ -3,18 +3,49 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 10 * * 1"           # every Monday, early in the morning in New York
+  workflow_dispatch:                # or whenever someone presses "Run workflow"
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
+  # Once a week: copy every project from GitHub, run its tests, and write down what is true now.
+  # Other people's packages run in here too, so this job may read and nothing else.
+  look:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python tools/refresh.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: data
+          path: data
   build:
+    needs: look
+    if: ${{ !cancelled() && needs.look.result != 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - if: needs.look.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: data
+          path: data
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -26,8 +57,8 @@ jobs:
         with:
           path: dist
   publish:
-    if: github.ref == 'refs/heads/main'
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -35,3 +66,23 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+  # Keep the new numbers here as well, so the next ordinary publish starts from them.
+  keep:
+    needs: [look, publish]
+    if: ${{ !cancelled() && needs.look.result == 'success' && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: data
+          path: data
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Weekly look at GitHub"
+          git pull --rebase --quiet
+          git push

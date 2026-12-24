@@ -5,7 +5,7 @@ Turn on Inspect on the site to see these functions beside what they render.
 
 from __future__ import annotations
 
-from .content import BIO, CERTS, EDUCATION, EMAIL, GITHUB, JOBS, LINKEDIN, NAME, PROJECTS, SKILLS, TESTED_ON, total_tests
+from .content import BIO, CERTS, EDUCATION, EMAIL, GITHUB, JOBS, LINKEDIN, NAME, NEWER, PROJECTS, SKILLS, TESTED_ON, total_tests
 from .markup import Markup, h
 from .parts import ARROW, CROSS, TICK, act, beat, bullet, button, dial, note, opening, rebuilt, switch
 
@@ -88,7 +88,7 @@ def agent() -> Markup:
     return h.section(
         h.div(
             h.header(h.h2("Check my fit for your role", cls="head"),
-                     h.p("Paste a job post. My agent reads it, finds the evidence in my record, and shows you what's missing too. It asks before it contacts me.", cls="lead")),
+                     h.p("Paste a job post, and my agent finds the evidence in my record and shows you what's missing too. Or ask what you'd ask me on a first call: visa, salary, start date, experience.", cls="lead")),
             h.div(
                 h.div(h.div(h.button("Job post", type_="button", role="tab", id="tab-match", aria_selected="true", aria_controls="pane-match"),
                             h.button("Question", type_="button", role="tab", id="tab-ask", aria_selected="false", aria_controls="pane-ask", tabindex="-1"),
@@ -103,12 +103,13 @@ def agent() -> Markup:
                 ),
                 h.div(
                     h.form(h.label("Ask about my work", for_="question", cls="vh"),
-                           h.div(h.input(type_="text", id="question", autocomplete="off", placeholder="Has he shipped streaming systems?"), h.button("Ask", type_="submit", cls="btn main"), cls="ask"),
+                           h.div(h.input(type_="text", id="question", autocomplete="off", maxlength="400", placeholder="Ask several things at once if you like"), h.button("Ask", type_="submit", cls="btn main"), cls="ask"),
                            h.div(id="suggested", cls="chips"), id="ask-form"),
                     h.div(id="ask-out", cls="answer", aria_live="polite"),
+                    h.details(h.summary("Every question I've answered"), h.div(id="answered", cls="answered"), cls="more-questions"),
                     id="pane-ask", role="tabpanel", aria_labelledby="tab-ask", hidden=True, cls="pane one",
                 ), cls="console"),
-            h.p("It runs on my own orchestration and retrieval packages, in Python, inside this tab. There is no language model behind it: every line it shows is a sentence from my record, checked word for word.", cls="note"),
+            h.p("It runs on my own orchestration and retrieval packages, in Python, inside this tab. There is no language model behind it: every line is a sentence from my record or an answer I wrote, checked word for word.", cls="note"),
             cls="wrap",
         ),
         id="agent", cls="solid paper",
@@ -120,13 +121,22 @@ def systems() -> Markup:
     return h.section(
         h.div(
             h.header(h.h2("What breaks, and what I built for it", cls="head"),
-                     h.p(f"{len(PROJECTS)} open-source projects in Python, with {total_tests():,} passing tests on {TESTED_ON}. Each has a dashboard you can play with, and {live - 1} of them run their real Python right here.", cls="lead")),
+                     h.p(f"{len(PROJECTS) + len(NEWER)} open-source projects in Python, with {total_tests():,} passing tests when GitHub last checked, on {TESTED_ON}. {len(PROJECTS)} have a dashboard you can play with, and {live - 1} of those run their real Python right here.", cls="lead")),
             h.div(id="projects", cls="projects"),
             h.noscript(h.ul([h.li(h.a(p.name, href=p.url), f": {p.does}") for p in PROJECTS])),
+            newest() if NEWER else None,
             cls="wrap",
         ),
         id="systems", cls="solid night",
     )
+
+
+def newest() -> Markup:
+    """What the weekly look at GitHub has found since the dashboards were drawn. The list keeps itself up to date."""
+    more = len(NEWER) - 12
+    row = lambda p: h.li(h.a(h.b(p.name), h.span(p.does), h.small(f"{p.tests} tests"), href=p.url, target="_blank", rel="noopener"))
+    return h.div(h.h3("Newest on my GitHub", cls="head"), h.p("Too new for a dashboard. The code and the tests are there to read.", cls="note"), h.ul([row(p) for p in NEWER[:12]]),
+                 h.p(h.a(f"{more} more on GitHub", href=f"{GITHUB}?tab=repositories", target="_blank", rel="noopener"), cls="note") if more > 0 else None, id="newest", cls="newest")
 
 
 def about() -> Markup:

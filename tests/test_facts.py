@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from portfolio.content import CERTS, EDUCATION, GROUPS, JOBS, PROJECTS, SKILLS, total_tests
+from portfolio.answers import ANSWERS
+from portfolio.content import CERTS, EDUCATION, GROUPS, JOBS, LATEST, NEWER, PROJECTS, SKILLS, TESTED_ON, _newer, total_tests
 from portfolio.corpus import DETAIL, WORK
 
 RESUME = " ".join((Path(__file__).parent / "resume.txt").read_text().split())
@@ -59,7 +60,33 @@ def test_listed_skills_come_from_the_resume_or_the_repositories():
 
 def test_projects_add_up():
     assert all(p.problem for p in PROJECTS) and len({p.problem for p in PROJECTS}) == 26
-    assert len(PROJECTS) == 26 and total_tests() == 1382
-    assert len({p.repo for p in PROJECTS}) == 26
+    assert len(PROJECTS) == 26 and len({p.repo for p in PROJECTS}) == 26
     assert {p.group for p in PROJECTS} == {g for g, _ in GROUPS}
-    assert set(DETAIL) == {p.repo for p in PROJECTS}
+    assert set(DETAIL) >= {p.repo for p in PROJECTS}
+
+
+def test_the_last_look_at_github_is_what_the_page_says():
+    seen = LATEST["projects"]
+    assert {p.repo for p in PROJECTS} <= set(seen) and len(PROJECTS) + len(NEWER) == len(seen)
+    assert total_tests() == sum(p["tests"] for p in seen.values()) > 1000 and TESTED_ON.endswith(LATEST["checked"][:4])
+    assert all(p.does.endswith(".") and len(p.does) < 150 for p in NEWER)
+
+
+def test_a_project_nobody_has_seen_before_can_join_by_itself():
+    seen = {"tests": 12, "commit": "abc", "updated": "2099-01-04", "about": "Attacks a model on purpose, and keeps score."}
+    first, second = _newer({"projects": {**LATEST["projects"], "llm-red-team-kit": seen, "MLOps_kv-store": {**seen, "updated": "2099-01-03"}}})[:2]
+    assert (first.repo, first.name, first.tests) == ("llm-red-team-kit", "LLM red team kit", 12) and first.does == "Attacks a model on purpose, and keeps score."
+    assert second.name == "MLOps KV store"
+
+
+def test_each_project_is_named_by_the_kind_of_work():
+    kinds = [w.kind for job in JOBS.values() for w in job.work]
+    assert len(set(kinds)) == 12 and all(len(k.split()) <= 3 for k in kinds)
+
+
+def test_no_number_in_my_answers_is_new():
+    """Every figure in a prepared answer is on the resume or was counted on GitHub."""
+    counted = {str(len(PROJECTS)), str(len(PROJECTS) + len(NEWER)), f"{total_tests():,}", str(sum(p.group == "business" for p in PROJECTS)), "8.71%"}
+    for a in ANSWERS:
+        for number in NUMBERS.findall(a.say):
+            assert number.strip("%,") in RESUME or number.strip(",") in counted, f"{number} in {a.id!r}: {a.say[:80]}"

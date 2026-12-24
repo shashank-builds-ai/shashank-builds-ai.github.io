@@ -17,6 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "runtime"))
 
+from .answers import ANSWERS  # noqa: E402
 from .corpus import documents  # noqa: E402
 
 SAMPLE_POST = """Forward Deployed Engineer, AI
@@ -39,12 +40,15 @@ What you'll bring
 - Bachelor's degree or higher
 - Hybrid role in New York, with some travel"""
 
-QUESTIONS = (
-    "What does he do at Walmart?",
-    "What did he do at Google?",
-    "Has he built agents with human approval?",
-    "Does he know Kafka?",
-    "What are his salary expectations?",
+STREAMING = "Where have you used streaming?"
+QUESTIONS = (                    # the first ones on the page; the rest are in the list below them
+    "Tell me about yourself",
+    "Do you need visa sponsorship?",
+    "When could you start?",
+    "What are your salary expectations?",
+    "Would you relocate?",
+    "Have you worked with LLMs?",
+    "Do you know Kafka?",
 )
 
 
@@ -53,6 +57,28 @@ async def _gateway_story(bench) -> list[dict]:
     script = [("reset", {})] + [("send", {})] * 4 + [("close", {"lane": "primary"})] + [("send", {})] * 5
     script += [("open", {"lane": "primary"}), ("wait", {"seconds": 14})] + [("send", {})] * 4
     return [{"action": action, **args, "result": await bench.gateway(action, **args)} for action, args in script]
+
+
+def asked() -> dict:
+    """The agent's answer to every question the page lists. Quick enough to run on every build, so the numbers in them are never old."""
+    import boot  # noqa: F401
+    from navigator import Navigator
+
+    def short(event: dict) -> dict:                 # only what the page prints
+        detail = {k: v for k, v in event["detail"].items() if k in ("step", "output", "goal", "note", "error")}
+        steps = event["detail"].get("steps")
+        if steps:
+            detail["steps"] = [{"id": s["id"]} for s in steps] if isinstance(steps, list) else steps
+        return {"kind": event["kind"], "ms": event["ms"], "detail": detail}
+
+    nav, out = Navigator(documents(), db_path="/tmp/portfolio-asked.db"), {}
+    for question in dict.fromkeys((*QUESTIONS, *(a.ask for a in ANSWERS if a.topic))):
+        run = nav.ask(question)
+        cite = lambda q: {k: q[k] for k in ("lead", "quote", "title", "href", "email", "label") if q.get(k)}
+        answer = {"refused": run["answer"]["refused"], "citations": [cite(c) for c in run["answer"]["citations"]],
+                  "missing": [{"label": m["label"], **({"closest": cite(m["closest"])} if "closest" in m else {})} for m in run["answer"]["missing"]]}
+        out[question] = {"steps": [{k: s[k] for k in ("id", "status", "output")} for s in run["steps"]], "trail": [short(e) for e in run["trail"]], "answer": answer}
+    return out
 
 
 def record() -> dict:
@@ -65,9 +91,8 @@ def record() -> dict:
     sent = nav.decide(match["run_id"], "approve")
     out = {
         "sample_post": SAMPLE_POST,
-        "questions": list(QUESTIONS),
+        "ranked": {"question": STREAMING, **{k: v for k, v in nav.ask(STREAMING).items() if k in ("rankings", "answer", "checked")}},      # for the RAG project's card and demo
         "match": match, "approved": {k: sent[k] for k in ("status", "steps", "trail", "mailto", "note")},
-        "asks": {q: nav.ask(q) for q in QUESTIONS},
         "hnsw_build": bench.hnsw_build(),
         "hnsw_search": [bench.hnsw_search(x, y) for x, y in ((.66, .34), (.30, .62), (.82, .78), (.16, .22))],
         "gateway": asyncio.run(_gateway_story(bench)),
@@ -86,5 +111,5 @@ if __name__ == "__main__":
     print({k: round(len(json.dumps(v)) / 1024, 1) for k, v in data.items()})
     print([(d["seed"], d["before"]["on_time"], d["after"]["on_time"], d["before"]["late_min"], d["after"]["late_min"]) for d in data["dispatch"]])
     print([(s["recall"], s["compared"]) for s in data["hnsw_search"]])
-    for q, a in data["asks"].items():
-        print(q, "->", [c["quote"][:70] for c in a["answer"]["citations"]] or a["answer"]["reason"], a["answer"]["missing"] and a["answer"]["missing"][0]["label"])
+    for q, a in asked().items():
+        print(q, "->", [c["quote"][:70] for c in a["answer"]["citations"]] or a["answer"]["missing"] and a["answer"]["missing"][0]["label"])
