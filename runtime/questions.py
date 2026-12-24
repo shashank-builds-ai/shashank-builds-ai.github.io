@@ -20,11 +20,11 @@ from collections.abc import Callable, Iterable
 from meaning import Meaning
 
 _WORD = re.compile(r"[a-z0-9+#]+(?:'[a-z]+)?")
-# what a recruiter says about their own side, what is addressed to me, and what only makes sense with the sentence before
-_OURS = re.compile(r"(?:(?:hi|hello|hey|dear|good \w+)\b[^,.!?]*[,.!] *)?(?:i|we|my|our|one of|this|the|it|there|hope|currently)\b")
+# a greeting, what a recruiter says about their own side, what is addressed to me, and what is only kind
+_HELLO = re.compile(r"^(?:hi|hello|hey|dear|good (?:morning|afternoon|evening|day)|greetings)\b(?: (?:there|you|sir|team|all))?[,.!: -]*")
+_OURS = re.compile(r"(?:i|we|my|our|one of|this|the|it|there|hope|currently)\b")
 _MINE = re.compile(r"\byou(?:r|rs|rself)?\b(?! (?:are |is )?(?:doing )?well\b)|\bplease\b|\bkindly\b|\?\s*$")
 _KIND = re.compile(r"\b(?:came across|found|saw|seen|read|review\w*|look\w* at|impressed|love[ds]?|like[ds]?|enjoy\w*|based on)\b.{0,40}\byour (?:\w+ )?(?:profile|resume|cv|background|site|website|portfolio|page|work|experience|projects?)\b(?:(?!\byou)[^?])*$")
-_BACK = re.compile(r"\b(?:that|this(?! (?:week|month|year|morning|afternoon|evening)\b)|it|there|those|thoughts|interest\w*|interested|ok(?:ay)?|feasible|possible|doable|problem|workable)\b")
 _ENDS = re.compile(r"(?<=[.!?])\s+")
 _PARTS = re.compile(r"[?!;,]+|\.(?= |$)|\b(?:also|and)\b")
 _COMMON = frozenset(
@@ -187,11 +187,12 @@ class Questions:
 
     def split(self, message: str) -> tuple[str, str]:
         """What a message asks me, and what it says about the writer's own side: "I have a hybrid role in Dallas. Your rate?"
-        All of it is the question if nothing else would be left, or if what is left points back at the rest."""
+        All of it is the question if no pattern fits the rest."""
+        plain = lambda part: _HELLO.sub("", tidy(part))
         parts = [p for p in _ENDS.split(message.strip()) if p]
-        aside = [p for p in parts if _KIND.search(tidy(p)) or (_OURS.match(tidy(p)) and not _MINE.search(tidy(p)))]
+        aside = [p for p in parts if _KIND.search(tidy(p)) or (_OURS.match(plain(p)) and not _MINE.search(plain(p)))]
         asks = " ".join(p for p in parts if p not in aside)
-        if not aside or not asks or _BACK.search(tidy(asks)) or not self.matching(tidy(asks)):
+        if not aside or not asks or not self.matching(tidy(asks)):
             return message, ""
         return asks, " ".join(aside)
 
@@ -243,7 +244,7 @@ class Questions:
         guess = [self.by_id[top]] if top in self.by_id else []
         overruled = lambda label: top != label and most >= self.SURE and chance.get(label, 0.0) < self.DOUBT
         if found:
-            fooled = len(found) == 1 and overruled("project" if "called" in found[0] else found[0]["id"]) and (guess or (top == "skill" and skilled(text)))
+            fooled = len(found) == 1 and len(_ENDS.split(text)) == 1 and overruled("project" if "called" in found[0] else found[0]["id"]) and (guess or (top == "skill" and skilled(text)))
             return (guess, text, False) if fooled else (found + self.unsaid(text, found), text, True)
         if skilled(text) and not overruled("skill"):
             return [], text, False

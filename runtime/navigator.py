@@ -450,17 +450,18 @@ class Navigator:
             # about a skill: "how many years of SQL", "did you use Python at Google"
             found = [a for a in found if a["id"] == "rating"] or ([record.questions.by_id["skill-years"]] if counted else [])
         elif found and not all(a["broad"] or a["id"] in ("tests", "scale", "design", "pipelines") for a in found):
-            asked = [k for k in asked if k.group == "tech"] if len(found) > 1 or re.search(r"\b(?:and|also)\b|\?.+\?", text) else []
+            wide = ("tech", "domain") if re.search(r"\b(?:experience|background|exposure|worked|knowledge) (?:in|with|of)\b", text) else ("tech",)
+            asked = [k for k in asked if k.group in wide] if len(found) > 1 or re.search(r"\b(?:and|also)\b|[.?!;] .", text) else []
         elif found:
             asked = []
         if len(found) == 1 and found[0]["id"] in ROLES and not re.search(r"\byour?\b", text):
             own = set(re.findall(r"[a-z]+", re.sub(r"\\[a-zA-Z]", " ", found[0]["when"]))) | {"detail", "details", "job", "role", "responsibilities", "team"}
             if any(w not in own for w in self.board["terms"]) and record.questions.chance(typed, text, found[0]["id"]) < Questions.LIKELY:
                 found = []                                      # it names a company, but it is not about me
-        for one in found[:6]:
+        for one in found[:8]:
             parts.append(record.answer(one["id"]))
         plain = re.match(r"^(?:(?:and|also|so|ok|okay|hi|hello|hey|great|thanks)[, ]+)*(?:do|did|have|are|can|could|is|any|were|would|got)\b", text) or re.search(r"\b(?:experience|familiar|proficient|knowledge|exposure|comfortable|skilled)\b", text)
-        for skill in asked[:4]:
+        for skill in asked[:6]:
             name = (re.search(skill.asks, text, re.I) or re.search(skill.asks, typed, re.I))[0]
             same = re.search(re.escape(name), typed, re.I)
             name = same[0] if same else name
@@ -477,7 +478,10 @@ class Navigator:
                 lead = {"work": "yes, at work.", "credential": "yes.", "project": "yes, in my own projects.", "listed": "it's on my resume."}[proof["status"]]
                 if company and proof["source"] != company:
                     lead = f"not at {company.capitalize()}, as far as my record says. This is where I used it."
-                parts.append({**proof, "lead": f"{skill.label if skill.label.lower() in name.lower() or not PRODUCTS.fullmatch(name) else name}: {lead}" if len(asked) > 1 else lead[:1].upper() + lead[1:] if plain else ""})
+                if len(asked) > 1:
+                    parts.append({**proof, "names": [skill.label if skill.label.lower() in name.lower() or not PRODUCTS.fullmatch(name) else name], "lead": lead})
+                else:
+                    parts.append({**proof, "lead": lead[:1].upper() + lead[1:] if plain else ""})
         reason = ""
         if not parts and not missing:
             # a word the record has never used means the question is about something else
@@ -493,8 +497,14 @@ class Navigator:
                 parts = [record.cite(by_id[c.chunk_id], c.quote, record.tier(c.source)) for c, s in zip(result.citations, share) if s >= max(.5, .8 * share[0])][:2]
         unique: list[dict] = []
         for part in parts:
-            if part["quote"] not in {u["quote"] for u in unique}:
+            same = next((u for u in unique if u["quote"] == part["quote"]), None)
+            if not same:
                 unique.append(part)
+            elif same.get("names") and part.get("lead") == same["lead"]:        # one sentence can prove several skills
+                same["names"] += part["names"]
+        for part in unique:
+            if "names" in part:
+                part["lead"] = f"{_join(part.pop('names'))}: {part['lead']}"
         self.board["answer"] = {"refused": not unique and not missing, "reason": reason, "citations": unique, "missing": missing,
                                 **({"about": self._about(), "near": record.questions.near(typed, text)} if not unique and not missing
                                    else {"near": record.questions.near(typed, text, 2, [a["id"] for a in found])} if self.board["guessed"] and found else {})}

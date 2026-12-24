@@ -105,7 +105,7 @@ cover, and it cannot open an email until someone approves.
 
 A question goes to the answers in `portfolio/answers.py` first, and one message can get several of them. Patterns settle most of it. For
 wording nobody expected, a table of what words mean and a small classifier choose the answer (`runtime/meaning.py`). It learned from
-`data/recruiter_questions.txt`: 1,805 ways recruiters ask, each with what must come back, and the tests ask every one. Of the 122 in
+`data/recruiter_questions.txt`: 1,817 ways recruiters ask, each with what must come back, and the tests ask every one. Of the 122 in
 `tests/unseen_questions.txt`, which it has never been shown, it gets about 70% right and puts the right question one click away for another
 14%. If nothing fits, the agent looks for proof of the skill a question names, then for a sentence that covers it. Failing that, it says so.
 

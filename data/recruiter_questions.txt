@@ -2070,7 +2070,7 @@ You joined Walmart recently, why look already?
 What's missing from your profile for an FDE role?
 
 # whole messages, the way they arrive
-[resume+salary+visa]
+[relocate+resume+salary+visa]
 Hello Shashank, hope you are doing well. I have an urgent requirement with one of my direct clients for an AI Engineer in Dallas, TX. Please share your updated resume, visa status and expected rate.
 [looking+talk]
 Hi, I came across your profile on LinkedIn and was impressed by your background. We're hiring a Forward Deployed Engineer at a Series B startup in NYC. Are you open to new opportunities? If so, when would you be free for a quick 15 minute call this week?
@@ -2094,3 +2094,27 @@ We are a small robotics company and we love what you've built. Can you tell me a
 I'd like to know your visa status. When can you start?
 [references+start]
 Thanks for the chat yesterday. Could you send me two references and tell me when you can start?
+[pay-now+relocate+salary+setup+visa+where+why]
+Hi Shashank, I have an urgent requirement with my client for an AI Engineer in Dallas, hybrid. Which part of New York are you in, and what's the push factor for leaving? Please share your visa status, current CTC and expected CTC.
+[resume+salary+visa]
+Hi, I have an urgent requirement for an AI Engineer, please share your resume, visa status and hourly rate
+[start+visa]
+Hello, we have an immediate opening with our direct client. When can you start, and are you a citizen or green card holder?
+[contract+relocate+resume+salary+setup+visa]
+Greetings from ABC Consulting! We have an excellent opportunity for a GenAI Developer with our end client in Phoenix AZ, onsite from day 1. If interested, kindly share your updated resume along with your best rate and visa.
+[salary+talk]
+Hey, recruiter here. Love the portfolio, really cool stuff. We're building agents for hospitals and need an FDE in Boston. You around for a chat next week? And ballpark on comp?
+[contract+skill+start]
+Dear Shashank, Hope this finds you well. I am reaching out regarding a contract role (C2C/W2) with a leading healthcare client. Do you have experience in healthcare? Are you available immediately?
+[contract+salary+setup]
+hi there, is this position something you'd look at? 6 month CTH, remote, 75/hr w2
+[evals+skill+visa]
+Hi Shashank, My name is Dana and I'm a technical recruiter at a health startup. We're looking for a senior ML engineer who has shipped LLM features to production. What's your experience with LLMs and evals? Do you need sponsorship? The range is 180-210k plus equity.
+[contract+gap+relocate+salary+setup+skill+start+visa]
+Would you be interested in a W2 contract role in Atlanta, GA (hybrid)? Must have Python, GCP, Kafka. Rate $70/hr. Let me know your availability and work authorization.
+[contact+relocate+salary+visa+where+years]
+Can you tell me: 1) total years of experience 2) current location 3) willing to relocate Y/N 4) visa 5) expected salary 6) LinkedIn URL
+[gap+skill]
+Do you know Python, GCP and Kafka?
+[gap+skill+start]
+Must have Python, GCP, Kafka. When can you start?
