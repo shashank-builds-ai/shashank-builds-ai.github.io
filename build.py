@@ -33,7 +33,7 @@ DATA, WEB, RUNTIME, DIST = HERE / "data", HERE / "web", HERE / "runtime", HERE /
 PYTHON = WEB / "python"                      # filled by tools/python_runtime.py, optional
 CDN = {"base": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/", "own": False, "bytes": 11754517}      # bytes fetched before Python is ready
 FILM = ("engine", "kit3", "type", "chip", "store", "sorter", "dock", "rack", "plan", "car", "road", "marbles", "hall", "cube", "show")
-SCRIPTS = ("vendor/three.js", "data/site.js", "js/kit.js", *(f"js/{name}.js" for name in FILM),
+SCRIPTS = ("vendor/three.js", "data/site.js", "js/kit.js", "js/glide.js", *(f"js/{name}.js" for name in FILM),
            "js/chart.js", "js/work.js", "js/incident.js", "js/skills.js", "js/py.js", "js/agent.js", "js/boards-ai.js", "js/boards-ops.js", "js/lab.js", "data/projects.js", "js/projects.js", "js/page.js")
 
 

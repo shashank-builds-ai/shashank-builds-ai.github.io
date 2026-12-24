@@ -4,6 +4,8 @@
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const lerp = (a, b, k) => a + (b - a) * k;
   const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  /* the one curve from here to there, for a page that turns and a link that scrolls: it gathers speed as gently as it loses it */
+  const ease = t => t * t * t * (10 - 15 * t + 6 * t * t);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = id => document.getElementById(id);
 
@@ -77,5 +79,5 @@
   /* a link to one of my repositories opens its dashboard here; the code is one click further */
   const cite = (href, title) => { const p = SITE.projects.find(q => q.url === href); return el('a', { href: p ? `#sys-${p.repo}` : href }, title); };
 
-  window.Kit = { cite, advance, clamp, lerp, smooth, reduced, $, el, canvas, cssVar, font, pill, tag, glow, streak, fade, LIGHT, copy, wait: ms => new Promise(r => setTimeout(r, reduced ? Math.min(ms, 60) : ms)) };
+  window.Kit = { cite, advance, clamp, lerp, smooth, ease, reduced, $, el, canvas, cssVar, font, pill, tag, glow, streak, fade, LIGHT, copy, wait: ms => new Promise(r => setTimeout(r, reduced ? Math.min(ms, 60) : ms)) };
 })();

@@ -108,14 +108,17 @@ def test_neighbouring_projects_never_show_the_same_picture(html):
 
 
 def test_a_menu_jump_and_a_scroll_turn_the_page_the_same_way():
-    show = (ROOT / "web" / "js" / "show.js").read_text(encoding="utf-8")
+    show, kit = ((ROOT / "web" / "js" / f"{name}.js").read_text(encoding="utf-8") for name in ("show", "kit"))
     css = (ROOT / "web" / "css" / "site.css").read_text(encoding="utf-8")
-    pull, soft, drop, dim = (float(re.search(rf"\b{name} = ([\d.]+)", show)[1]) for name in ("PULL", "SOFT", "DROP", "DIM"))
-    assert [inspect.signature(tokens.turn).parameters[k].default for k in ("pull", "soft")] == [pull, soft]
+    seconds, drop, dim = (float(re.search(rf"\b{name} = ([\d.]+)", show)[1]) for name in ("TURN", "DROP", "DIM"))
+    assert f"animation:{seconds:g}s var(--turn) both" in css
     for name, way in (("page-drop", "to"), ("page-rise", "from")):
         assert f"@keyframes {name}{{{way}{{translate:0 -{drop:.0%};opacity:{1 - dim:.2g}".replace("0.", ".") in css, name
     points = [float(x) for x in re.findall(r"[\d.]+", tokens.turn())]
-    assert points[0] == 0 and points[-1] == 1 and points == sorted(points)      # it never goes past the end, or back
+    curve = re.search(r"const ease = t => ([t\d\s*+()-]+);", kit)[1]          # plain arithmetic, so Python can read it too
+    assert points == pytest.approx([eval(curve, {"t": i / (len(points) - 1)}) for i in range(len(points))], abs=1e-4)
+    assert points == sorted(points) and points[0] == 0 and points[-1] == 1
+    assert points == pytest.approx([1 - x for x in reversed(points)], abs=1e-3)  # it starts as gently as it stops
 
 
 def test_every_scene_is_built_somewhere_and_the_cube_and_cover_have_a_still(html):
@@ -247,6 +250,37 @@ def test_the_cube_has_one_block_per_skill():
 def test_the_page_code_parses():
     for path in sorted((ROOT / "web" / "js").glob("*.js")):
         subprocess.run(["node", "--check", str(path)], check=True, capture_output=True)
+
+
+@node
+def test_scrolling_glides_and_leaves_lists_and_jumps_alone():
+    r = run_js("""
+      const fs = require('fs'), on = {}; let frames = [], now = 1000;
+      const page = { parentElement: null }, list = { parentElement: page, scrollHeight: 500, clientHeight: 200, scrollTop: 0 };
+      Object.assign(globalThis, { window: globalThis, innerHeight: 1000, scrollY: 0, document: { documentElement: { scrollHeight: 9000, style: {} }, body: page },
+        matchMedia: () => ({ matches: false }), getComputedStyle: () => ({ overflowY: 'auto', overscrollBehaviorY: 'auto' }), addEventListener: (k, f) => { on[k] = f; },
+        requestAnimationFrame: f => frames.push(f), scrollTo: o => { scrollY = Math.round(o.top); } });
+      for (const f of ['kit', 'glide']) (0, eval)(fs.readFileSync(`web/js/${f}.js`, 'utf8'));
+      const run = n => Array.from({ length: n }, () => { now += 1000 / 60; const l = frames; frames = []; l.forEach(f => f(now)); return Glide.y; });
+      const wheel = (by, target = page, more) => { const e = { deltaY: by, deltaX: 0, deltaMode: 0, cancelable: true, timeStamp: now, target, preventDefault() { this.defaultPrevented = true; }, ...more }; on.wheel(e); return !!e.defaultPrevented; };
+      const rest = () => { run(120); return scrollY; }, out = {};
+      wheel(100); out.step = [0, ...run(60)];
+      wheel(300); run(8); const y = Glide.y; wheel(-100); out.back = [y, rest()];
+      out.list = [wheel(100, list), scrollY]; run(20); list.scrollTop = 300; out.end = wheel(100, list); rest();
+      wheel(100); run(3); out.passing = wheel(100, list); list.scrollTop = 0; out.kept = wheel(100, list); rest();
+      out.alone = [wheel(50, page, { ctrlKey: true }), wheel(3, page, { deltaX: 40 }), wheel(50, page, { shiftKey: true }), wheel(50, page, { cancelable: false })];
+      wheel(800); run(5); scrollY = 4000; out.jump = rest();
+      Glide.to(5000); const path = [4000]; while (Glide.on) path.push(run(1)[0]); out.link = path;
+      console.log(JSON.stringify(out));""")
+    moves = [b - a for a, b in zip(r["step"], r["step"][1:])]
+    assert r["step"][-1] == 100 and min(moves) >= 0 and max(moves) < 9              # a wheel step of 100 pixels is never felt as a step
+    assert moves[0] < max(moves) / 3 and moves.index(max(moves)) < 8                # it starts gently, and at once
+    assert r["back"][1] == pytest.approx(r["back"][0] - 100, abs=1)                 # turning round takes effect at once
+    assert r["list"][0] is False and r["end"] is True                               # a list scrolls by itself, and at its end the page takes over
+    assert r["passing"] is True and r["kept"] is True                               # a list that comes by does not catch the page
+    assert r["alone"] == [False] * 4 and r["jump"] == 4000
+    link = [round(x, 3) for x in r["link"]]
+    assert link[-1] == 5000 and link == sorted(link) and link[len(link) // 2] == pytest.approx(4500, abs=25)
 
 
 @node

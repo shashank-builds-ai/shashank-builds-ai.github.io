@@ -84,7 +84,7 @@
   let job = 0;
   async function match() {
     const text = post.value.trim(), mine = ++job; if (!text) { post.focus(); out.replaceChildren(el('p', { class: 'lead' }, 'Paste a job post first, then run the check.')); track.reset(); return; }
-    go.disabled = true; out.style.opacity = .35; if (innerWidth < 1020) $('route').scrollIntoView({ block: 'start' }); track.reset(); track.set('read', 'now', Py.live ? 'working' : 'starting Python first');
+    go.disabled = true; out.style.opacity = .35; if (innerWidth < 1020) Glide.to($('route'), true); track.reset(); track.set('read', 'now', Py.live ? 'working' : 'starting Python first');
     try { await Py.whenLive(); const { value, ms } = await Py.call('match', { posting: text }); if (mine !== job) return; await play(track, value, !reduced); results(value, true, ms); }
     catch (e) {
       if (mine !== job) return; const same = text === R.sample_post.trim(); track.reset();
@@ -120,7 +120,7 @@
       el('div', {}, list, el('p', { class: 'note', style: 'margin:16px 0 8px' }, live ? `Answered in ${Math.round(ms)} ms on your machine.` : 'Answered ahead of time, by the same agent.'), trail(run.trail)));
     play(r, run, live && !reduced);
   }
-  const chip = q => el('button', { type: 'button', onclick: () => { ask(q); if (!$('ask-form').contains(document.activeElement)) field.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); } }, q);
+  const chip = q => el('button', { type: 'button', onclick: () => { ask(q); if (!$('ask-form').contains(document.activeElement)) Glide.to(field); } }, q);
   let turn = 0;
   async function ask(q) {
     q = q.trim(); if (!q) { field.focus(); return; } const mine = ++turn, plain = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), same = Object.keys(R.asks).find(k => plain(k) === plain(q)); field.value = q;

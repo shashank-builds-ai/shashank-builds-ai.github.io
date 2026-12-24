@@ -110,7 +110,7 @@ html.js:not(.opened) .bar{opacity:0;visibility:hidden}
 /* a jump to another part of the page: the browser turns it the way show.js turns the film's (Show.leap) */
 [data-leap] .bar{view-transition-name:bar}[data-leap] .card{view-transition-name:none!important}
 [data-leap]::view-transition{background:#000}[data-leap]::view-transition-group(bar){z-index:3}[data-leap]::view-transition-image-pair(root){isolation:auto}
-[data-leap]::view-transition-old(root),[data-leap]::view-transition-new(root){mix-blend-mode:normal;animation:.95s var(--turn) both}
+[data-leap]::view-transition-old(root),[data-leap]::view-transition-new(root){mix-blend-mode:normal;animation:1s var(--turn) both}
 [data-leap=on]::view-transition-new(root){animation-name:page-in;z-index:1}[data-leap=on]::view-transition-old(root){animation-name:page-drop}
 [data-leap=back]::view-transition-old(root){animation-name:page-out;z-index:1}[data-leap=back]::view-transition-new(root){animation-name:page-rise}
 @keyframes page-in{from{translate:0 100%}}@keyframes page-drop{to{translate:0 -26%;opacity:.38}}

@@ -17,7 +17,7 @@
   /* ---------- moving around: to a beat of the film, or to a section ---------- */
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.hash.slice(1), to = $(id); if (!to) return; e.preventDefault();
-    if (!(Show.on && Show.to(id, true))) { const y = to.getBoundingClientRect().top + scrollY - (to.classList.contains('solid') ? 0 : 70), go = how => scrollTo({ top: y, behavior: how }); if (Show.on) Show.begin(); if (reduced || Math.abs(y - scrollY) < innerHeight * 3) go(reduced ? 'instant' : 'smooth'); else Show.leap(() => go('instant'), y > scrollY); to.setAttribute('tabindex', '-1'); to.focus({ preventScroll: true }); if (to.tagName === 'DETAILS') to.open = true; }
+    if (!(Show.on && Show.to(id, true))) { const y = to.getBoundingClientRect().top + scrollY - (to.classList.contains('solid') ? 0 : 70), away = y - scrollY; if (Show.on) Show.begin(); if (reduced || Math.abs(away) < innerHeight * 3) Glide.to(y); else Show.leap(() => Glide.jump(y), away > 0); to.setAttribute('tabindex', '-1'); to.focus({ preventScroll: true }); if (to.tagName === 'DETAILS') to.open = true; }
     try { history.replaceState(null, '', a.hash); } catch (err) { /* some viewers do not allow it */ }
   });
   $('open').addEventListener('click', () => Show.open()); $('copy-email').addEventListener('click', e => copy(e.currentTarget.dataset.copy, e.currentTarget));

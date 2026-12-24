@@ -73,6 +73,7 @@ resume, a bullet is missing, the jobs are out of order, or a dashboard disagrees
 portfolio/            facts, design tokens, sections and the generator
 web/js/engine.js      one canvas: light, bloom, tone, mirrors, and one page sliding over another
 web/js/kit3.js        materials, studio light and the modelling helpers every scene uses
+web/js/glide.js       smooth scrolling: the page follows the wheel, and links ease in and out
 web/js/show.js        scroll as a timeline; turns the pages, builds what is coming, and keeps up
 web/js/chip.js        the first page and the last: one shot, worked out from one number, forwards or backwards
 web/js/work.js        the controls beside each scene
@@ -89,9 +90,11 @@ tests/                facts, order, contrast, agent answers and refusals, dashbo
 ```
 
 **From one page to the next** there is one move everywhere: the next page slides up over the last, which drops back and dims. It
-starts when you cross a line and takes a second, however fast you scroll. While they move, both pages are finished pictures, so no scene
-is drawn until the new one has landed; then it carries on from that same picture. A spring does the sliding, so turning back half-way
-has no jolt, and a slow frame makes it a little longer, never jumpy. `PULL`, `SOFT`, `DROP` and `DIM` in `web/js/show.js` set the feel.
+starts when you cross a line and takes a second, however fast you scroll. It eases in and out, as gently at the end as at the start,
+and turning back half-way slows it down first, so there is no jolt. While they move, both pages are finished pictures, so no scene is
+drawn until the new one has landed; then it carries on from that same picture. The old scene runs down just before its page leaves, so
+nothing freezes. A slow frame makes a turn a little longer, never jumpy. `TURN`, `DROP` and `DIM` in `web/js/show.js` set the feel, and
+`ease` in `web/js/kit.js` is the curve.
 Menu links to other parts of the page make the same move with the browser's own view transitions. Projects that share a scene each
 have a camera of their own.
 
