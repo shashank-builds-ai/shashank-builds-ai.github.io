@@ -1097,3 +1097,24 @@ How do I reset my password?
 Is he related to anyone famous?
 Can you order lunch?
 How many legs does a spider have?
+
+# a project and something else, in one message
+[gap+project+start+visa]
+hey shashank, wat is ur visa status, notice period and have u used Terraform or Airflow? also tell me about the sepsis project
+[project+visa]
+visa status and tell me about the sepsis project
+What's your work authorization? And can you explain the drift monitor project
+[project+salary]
+Tell me about the LoRA project and your salary expectations
+[project+relocate]
+Tell me about the drift monitor, and are you open to relocating to Austin?
+[gap+project]
+Do you know Terraform? Tell me about the sepsis project
+Explain the RAG pipeline project and whether you have used LangChain
+[gap+project+travel]
+Walk me through the fraud detection engine. Can you also travel, and do you know Spark?
+[project]
+Tell me about the ledger project, how many tests does it have
+How does the agent orchestration project work and what tech does it use?
+tell me about the sepsis project and the ledger
+Tell me about the incident and SLA analytics project

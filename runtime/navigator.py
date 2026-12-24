@@ -433,15 +433,21 @@ class Navigator:
         text, found, record = self.board["text"], self.board["found"], self.record
         parts: list[dict] = []
         missing: list[dict] = []
-        named = [a for a in found if "*" in a["skills"]]
-        if named:                                               # asked about one project: let it introduce itself
-            found = named[:2]
-        covered = {label for a in found for label in a["skills"]}
         typed = self.board["question"]
-        asked = [k for k in SKILLS if (k.asked_in(text) or k.asked_in(typed)) and not covered & {k.label, "*"} and k.label not in ("Shipping to production", "Machine learning")]
+        named = sorted((a for a in found if "called" in a), key=lambda a: (re.search(rf"\b(?:{a['called']})\b", text) or re.search("$", text)).start())[:3]
+        if named:                                               # a project introduces itself, and the rest of the message still counts
+            rest, first = record.questions.apart(text, named)
+            besides = [a for a in record.questions.matching(rest) if a["apart"]]
+            found = [*named, *besides] if first else [*besides, *named]
+            asked = [k for k in SKILLS if k.group == "tech" and k.asked_in(rest)] if re.search(r"\b(?:use[ds]?|using|know|experience|familiar|worked|proficient|comfortable|skill\w*)\b", rest) else []
+        else:
+            covered = {label for a in found for label in a["skills"]}
+            asked = [k for k in SKILLS if (k.asked_in(text) or k.asked_in(typed)) and k.label not in covered and k.label not in ("Shipping to production", "Machine learning")]
         company = next((r for r in ROLES if re.search(rf"\b{r}\b", text)), "")
         counted = re.search(r"\bhow (?:many|much)\b.{0,20}\b(?:years?|experience)\b|\byears of\b|\bhow long\b", text)
-        if asked and (all(a["broad"] for a in found) or {a["id"] for a in found} <= {"rating", "years"}):
+        if named:
+            pass
+        elif asked and (all(a["broad"] for a in found) or {a["id"] for a in found} <= {"rating", "years"}):
             # about a skill: "how many years of SQL", "did you use Python at Google"
             found = [a for a in found if a["id"] == "rating"] or ([record.questions.by_id["skill-years"]] if counted else [])
         elif found and not all(a["broad"] or a["id"] in ("tests", "scale", "design", "pipelines") for a in found):

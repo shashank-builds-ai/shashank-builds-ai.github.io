@@ -127,6 +127,13 @@ class Questions:
             kept = [min(kept, key=lambda k: k[1])]              # of the broad ones, the first in the list
         return [a for _, _, a in sorted(kept, key=lambda k: k[:2])]
 
+    @staticmethod
+    def apart(text: str, projects: list[dict]) -> tuple[str, bool]:
+        """What a message asks besides the projects it names, and whether a project comes first."""
+        parts = [p.strip() for p in re.split(r"[?!;,]+|\.(?= |$)|\b(?:also|and)\b", text) if p.strip()]
+        named = [any(re.search(rf"\b(?:{a['called']})\b", p) for a in projects) for p in parts]
+        return ", ".join(p for p, mine in zip(parts, named) if not mine), not parts or named[0]
+
     def closest(self, text: str) -> tuple[dict | None, float]:
         """The answer with the most similar wording, and how similar it is."""
         asked = frozenset(words(text))

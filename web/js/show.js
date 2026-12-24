@@ -141,7 +141,9 @@
     if (mean > 1 / 40 && E.scale > .36) { pace.cap = E.scale; sized(Math.max(.34, E.scale * (mean > 1 / 22 ? .66 : .82)), .8); } else if (mean < 1 / 56 && E.scale < 1 && E.scale * 1.18 < pace.cap * .99) sized(Math.min(1, E.scale * 1.18), 3);
   }
   /* no film: the same words over stills, from wherever the visitor is */
-  function flat() { const b = Show.now; settle(); stop(); Show.on = false; root.classList.remove('film', 'opening', 'past'); root.classList.add('nofilm'); arrive(); Show.beats.forEach(q => { q.node.inert = false; q.node.style.opacity = ''; }); dispatchEvent(new Event('nofilm')); if (b && b.act.id !== 'top') b.node.scrollIntoView(); }
+  // the page without the film is much shorter, so the visitor is put back where they were, or where the link they followed points
+  function flat() { const b = Show.now, named = document.getElementById(location.hash.slice(1)), solid = [...document.querySelectorAll('main>.solid')].find(n => { const r = n.getBoundingClientRect(); return r.top < innerHeight * .5 && r.bottom > innerHeight * .5; }), was = solid && solid.getBoundingClientRect().top; settle(); stop(); Show.on = false; root.classList.remove('film', 'opening', 'past'); root.classList.add('nofilm'); arrive(); Show.beats.forEach(q => { q.node.inert = false; q.node.style.opacity = ''; }); dispatchEvent(new Event('nofilm'));
+    if (solid) scrollBy({ top: solid.getBoundingClientRect().top - was, behavior: 'instant' }); else if (b ? b.act.id !== 'top' : named) (b ? b.node : named).scrollIntoView({ behavior: 'instant' }); }
   function tick(ms) {
     if (!running) return; const gap = clamp((ms - last) / 1000, .004, 1), dt = Math.min(gap, 1 / 20); last = ms; Show.gap = gap; if (!Show.paused && !leap) { const drew = play(pass(dt)); if (drew) { keepUp(gap); if (Show.on && !root.classList.contains('film')) { root.classList.add('film'); dispatchEvent(new Event('film')); } } } requestAnimationFrame(tick);
   }

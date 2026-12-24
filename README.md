@@ -103,7 +103,7 @@ cover, and it cannot open an email until someone approves.
 
 A question goes to the answers in `portfolio/answers.py` first, and one message can get several of them. If none fits, the agent looks
 for proof of the skill it names, then for a sentence that covers it. Failing that, it says so and offers the nearest questions it can
-answer. `tests/recruiter_questions.txt` holds 989 ways of asking, each with the kind of answer it must get.
+answer. `tests/recruiter_questions.txt` holds 1,001 ways of asking, each with the kind of answer it must get.
 
 **Python in the browser** is CPython compiled to WebAssembly by [Pyodide](https://pyodide.org), loaded from a CDN when a visitor gets
 close to the agent. If it cannot start, recorded runs of the same code play instead, and the page says so. Some hosts only let a page

@@ -344,7 +344,7 @@ def projects(newer: tuple[Newer, ...] = NEWER) -> list[dict]:
         text = DETAIL.get(p.repo) or f"{p.name}: {p.does}"
         say = " ".join(re.findall(r"[^.!?]+[.!?]+", text)[:2]).replace("  ", " ").strip()
         out.append({"source": f"answer-{p.repo}", "kind": "answer", "title": p.name, "href": p.url, "text": f"# {p.name}\n{say}\n", "id": p.repo, "topic": "", "ask": f"Tell me about {p.name}", "say": say,
-                    "when": rf"\b{ABOUT}\b.*\b(?:{called})\b|\b(?:{called})\b.*\b(?:projects?|repos?|demo)\b|^(?:the )?(?:{called})\s*\??$", "like": [], "under": ["vendor", "visa"], "skills": ["*"], "broad": False, "email": False})
+                    "when": rf"\b{ABOUT}\b.*\b(?:{called})\b|\b(?:{called})\b.*\b(?:projects?|repos?|demo)\b|^(?:the )?(?:{called})\s*\??$", "like": [], "under": ["vendor", "visa"] if p.repo == "iam-policy-engine" else ["vendor"], "skills": ["*"], "broad": False, "email": False, "called": called, "apart": False})
     return out
 
 
@@ -358,11 +358,12 @@ def answers(newer: tuple[Newer, ...] = NEWER) -> list[dict]:
     for a in ANSWERS:
         title = f"{SOURCES[a.basis]}{', ' + JOBS[a.href[1:].split('-')[0]].company if a.basis == 'resume' and a.href[1:].split('-')[0] in JOBS else ''}"
         out.append({"source": f"answer-{a.id}", "kind": "answer", "title": title, "href": a.href, "text": f"# {a.ask}\n{a.say}\n",
-                    "id": a.id, "topic": a.topic, "ask": a.ask, "say": a.say, "when": a.when, "like": list(a.like), "under": list(a.under), "skills": list(a.skills), "broad": a.broad, "email": a.basis == "me" or EMAIL in a.say})
+                    "id": a.id, "topic": a.topic, "ask": a.ask, "say": a.say, "when": a.when, "like": list(a.like), "under": list(a.under), "skills": list(a.skills), "broad": a.broad, "email": a.basis == "me" or EMAIL in a.say,
+                    "apart": a.topic == CALL})                # nothing to do with any project, so it still counts in a message that names one
     for id_, what, when, like in OPEN:
         say = opened(what) if id_ != "skill-years" else "My resume counts five years in data and machine learning, and doesn't split them by skill."
         out.append({"source": f"answer-{id_}", "kind": "answer", "title": SOURCES["resume"] if id_ == "skill-years" else "", "href": "#walmart" if id_ == "skill-years" else "#contact", "text": f"# {what}\n{say}\n",
-                    "id": id_, "topic": "", "ask": like[0] if like else what, "say": say, "when": "" if id_ == "skill-years" else when, "like": list(like), "under": {"manager": ["references"], "team-size": ["lead"]}.get(id_, []), "skills": [], "broad": False, "open": id_ != "skill-years", "email": id_ != "skill-years"})
+                    "id": id_, "topic": "", "ask": like[0] if like else what, "say": say, "when": "" if id_ == "skill-years" else when, "like": list(like), "under": {"manager": ["references"], "team-size": ["lead"]}.get(id_, []), "skills": [], "broad": False, "open": id_ != "skill-years", "email": id_ != "skill-years", "apart": id_ != "skill-years"})
     return out + projects(newer)
 
 
