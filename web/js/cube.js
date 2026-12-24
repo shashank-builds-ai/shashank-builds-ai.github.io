@@ -1,10 +1,10 @@
 /* cube.js: what I know, as a puzzle. Twenty-seven blocks, one skill each, one layer per field.
- * Scrolling solves it, pulls it apart, and in the end breaks it. Click a block and that one breaks open to show the proof. */
+ * Scrolling solves it, pulls it apart, and in the end breaks it. Click a block and it comes to the front, lit, and the others step back into the dark. */
 (function () {
   'use strict';
   const T = window.THREE, E = window.Engine, K = window.Kit3; if (!T || !E) return;
   const { lerp, smooth, clamp } = E;
-  const S = E.scenes.cube = { name: 'cube', ready: false, look: { bloom: .045, vignette: .1, exposure: 1.05, threshold: 1.15, grain: .008 }, solve: 0, apart: 0, burst: 0, hot: -1, picked: -1 };
+  const S = E.scenes.cube = { name: 'cube', ready: false, look: { bloom: .045, vignette: .1, exposure: 1.05, threshold: 1.15, grain: .008 }, solve: 0, apart: 0, burst: 0, hot: -1, picked: -1, clear: .36 };
   const BLUE = ['#1D4BFF', '#0A1550', '#C9D6FF'], AMBER = ['#FF7A12', '#3B1500', '#FFE0C2'], GREEN = ['#0FAE66', '#052A1A', '#C6F4DB'];
 
   /* ---------- the artwork on each block. c: canvas, s: side; a, b, d: strong, deep and pale colour of the layer ---------- */
@@ -92,7 +92,10 @@
         .replace('#include <map_fragment>', `${SURFACE}\n vec2 at=(vWho.xy+vec2(vUv.x,vUv.y)*.996+.002)*cells; vec3 pic=texture2D(art,at).rgb; vec3 shell=vec3(.012,.0125,.014); diffuseColor.rgb=mix(shell,pic,tile); float inside=${pieces ? 'step(.5,vKind)' : '0.'}; vec3 core=texture2D(art,(vWho.xy+vec2(.02,.03))*cells).rgb; core=clamp(mix(core,vec3(max(core.r,max(core.g,core.b))),-.10),0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,core*.5+.02,inside);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(mix(.42,.30,tile),.18,inside);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec2 e=vec2(dFdx(sd),dFdy(sd)); float band=(1.-smoothstep(0.,.045,abs(sd+.012)))*(1.-inside); vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition); vec3 g=normalize(px)*e.x/max(length(px),1e-5)+normalize(py)*e.y/max(length(py),1e-5); normal=normalize(normal+normalize(g+1e-5)*band*.55); }`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=pic*tile*vWho.z*(1.-inside); ${pieces ? 'totalEmissiveRadiance+=core*inside*vHeat*2.6;' : ''}`);
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=pic*tile*vWho.z*(1.-inside); ${pieces ? 'totalEmissiveRadiance+=core*inside*vHeat*2.6;' : `
+          // the picked block has a line of light round every face, in the colour of its field; the rest go dark
+          float chosen=max(-vWho.w,0.), field=floor(((${lines - 1}.-vWho.y)*${cols}.+vWho.x)/9.+.01); vec3 lamp=field<.5?vec3(.10,.27,1.):field<1.5?vec3(1.,.22,.012):vec3(.02,.62,.20); totalEmissiveRadiance+=lamp*chosen*(2.6*exp(-pow((sd-.045)/.026,2.))+.45*(1.-tile));`}`);
+      if (!pieces) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=1.-.80*max(vWho.w,0.);\n#include <opaque_fragment>');
     }; return m;
   }
 
@@ -112,20 +115,21 @@
   /* where the blocks are right now */
   S.pose = i => { group.updateMatrixWorld(); whole.getMatrixAt(i, M); return V.setFromMatrixPosition(M).applyMatrix4(group.matrixWorld).clone(); };
   S.under = (x, y) => { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x, y), S.camera); const inv = new T.Matrix4().copy(group.matrixWorld).invert(), ray = r.ray.clone().applyMatrix4(inv), box = new T.Box3(), hit = new T.Vector3(); let best = -1, near = 1e9; for (let i = 0; i < 27; i++) { if (brk[i] > .02) continue; whole.getMatrixAt(i, M); const loc = ray.clone().applyMatrix4(M.clone().invert()); box.set(new T.Vector3(-.5, -.5, -.5), new T.Vector3(.5, .5, .5)); if (loc.intersectBox(box, hit)) { const d = hit.applyMatrix4(M).distanceTo(ray.origin); if (d < near) { near = d; best = i; } } } return best; };
-  S.pick = i => { if (S.picked >= 0 && S.picked !== i) S.mend = S.picked; S.picked = i; };
+  S.pick = i => { S.picked = i; }; let dark = 0;
   S.update = (dt, now) => {
     time += dt; const P = E.pointer, s = clamp(S.solve) * MOVES.length, k = Math.min(MOVES.length - 1, Math.floor(s)), f = clamp(s - k), turn = f * f * (3 - 2 * f), from = states[s >= MOVES.length ? MOVES.length : k], [ax, layer, dir] = MOVES[k], q = new T.Quaternion().setFromAxisAngle(AXIS[ax], dir * Math.PI / 2 * (s >= MOVES.length ? 0 : turn));
     group.updateMatrixWorld(); back.copy(group.matrixWorld).invert(); face.setFromEuler(new T.Euler(.30 + Math.sin(now * .8) * .05, -.46 + Math.sin(now * .6) * .12, 0)).premultiply(new T.Quaternion().setFromRotationMatrix(back));
     const a = S.apart, sx = lerp(1.025, S.tall ? 1.5 : 1.78, a), sy = lerp(1.025, S.tall ? 2.15 : 1.98, a); whole.material.uniforms.clock.value = now; pieces.material.uniforms.fall.value = S.burst > 0 ? 1 : .02;
+    // where a picked block waits: in the middle of the window, clear of the words, wherever the camera is
+    const eye = S.camera, far = S.tall ? 19 : 12.6, big = S.tall ? 1.5 : 1.22, room = 2 * Math.tan(eye.fov * Math.PI / 360) * far * eye.aspect, at = S.tall ? [.5, .24] : [Math.max(.40, S.clear + .03 + big * .70 / room), .50]; stage.set(at[0] * 2 - 1, 1 - at[1] * 2, .5).unproject(eye).sub(eye.position).normalize().multiplyScalar(far).add(eye.position).applyMatrix4(back); dark = lerp(dark, S.picked >= 0 && S.burst <= 0 ? 1 : 0, 1 - Math.exp(-dt * 5));
     for (let i = 0; i < 27; i++) {
       const b = from[i], moving = s < MOVES.length && Math.round(b.p[ax]) === layer; V.copy(b.p); Q.copy(b.q); if (moving) { V.applyQuaternion(q); Q.premultiply(q); }
-      const hot = i === S.hot && a > .5 && S.burst <= 0, sel = i === S.picked; lift[i] = lerp(lift[i], hot || sel ? 1 : 0, 1 - Math.exp(-dt * 9)); V.set(V.x * sx, V.y * sy, V.z * sx); V.y += a * .07 * Math.sin(now * .9 + i * 1.7) + lift[i] * .16; const float = new T.Quaternion().setFromEuler(new T.Euler(a * .05 * Math.sin(now * .7 + i), a * .07 * Math.sin(now * .5 + i * 2.1), a * .05 * Math.cos(now * .6 + i * 1.3))); Q.multiply(float); out[i] = lerp(out[i], sel && S.burst <= 0 ? 1 : 0, 1 - Math.exp(-dt * (sel ? 4.2 : 5.5))); let size = 1 + lift[i] * .07; if (out[i] > .002) { const e = out[i] * out[i] * (3 - 2 * out[i]); stage.set(...(S.tall ? [0, 4.6, 5.5] : [-3.3, .1, 6.2])).applyMatrix4(back); V.lerp(stage, e); Q.slerp(face, e); size = lerp(size, S.tall ? 1.15 : 1.05, e); }
+      const hot = i === S.hot && a > .5 && S.burst <= 0, sel = i === S.picked; lift[i] = lerp(lift[i], hot || sel ? 1 : 0, 1 - Math.exp(-dt * 9)); V.set(V.x * sx, V.y * sy, V.z * sx); V.y += a * .07 * Math.sin(now * .9 + i * 1.7) + lift[i] * .16; const float = new T.Quaternion().setFromEuler(new T.Euler(a * .05 * Math.sin(now * .7 + i), a * .07 * Math.sin(now * .5 + i * 2.1), a * .05 * Math.cos(now * .6 + i * 1.3))); Q.multiply(float); out[i] = lerp(out[i], sel && S.burst <= 0 ? 1 : 0, 1 - Math.exp(-dt * (sel ? 4.2 : 5.5))); let size = 1 + lift[i] * .07; if (out[i] > .002) { const e = out[i] * out[i] * (3 - 2 * out[i]); V.lerp(stage, e); Q.slerp(face, e); size = lerp(size, big, e); }
       M.compose(V, Q, one.clone().multiplyScalar(size));
-      // a picked block breaks, waits in pieces, and closes again when you pick another
-      const goal = S.burst > 0 ? S.burst * 1.9 * (.8 + .4 * ((i * 37 % 27) / 27)) : sel && out[i] > .8 ? .55 : 0; brk[i] = S.burst > 0 ? goal : brk[i] + (goal - brk[i]) * (1 - Math.exp(-dt * (sel ? 5 : 7))); if (brk[i] < .004) brk[i] = 0; const broken = brk[i] > 0; whole.setMatrixAt(i, broken ? new T.Matrix4().makeScale(0, 0, 0) : M); pieces.setMatrixAt(i, M);
-      const cx = i % cols, cy = lines - 1 - Math.floor(i / cols), glow = lift[i] * .35; who.setXYZW(i, cx, cy, glow, 0); whoP.setXYZW(i, cx, cy, glow, brk[i]);
+      const goal = S.burst > 0 ? S.burst * 1.9 * (.8 + .4 * ((i * 37 % 27) / 27)) : 0; brk[i] = S.burst > 0 ? goal : brk[i] - brk[i] * (1 - Math.exp(-dt * 7)); if (brk[i] < .004) brk[i] = 0; const broken = brk[i] > 0; whole.setMatrixAt(i, broken ? new T.Matrix4().makeScale(0, 0, 0) : M); pieces.setMatrixAt(i, M);
+      const cx = i % cols, cy = lines - 1 - Math.floor(i / cols), glow = lift[i] * .35; who.setXYZW(i, cx, cy, glow, sel || out[i] > .3 ? -out[i] : dark * (1 - lift[i] * .75)); whoP.setXYZW(i, cx, cy, glow, brk[i]);
     }
-    whole.instanceMatrix.needsUpdate = pieces.instanceMatrix.needsUpdate = who.needsUpdate = whoP.needsUpdate = true; pieces.visible = S.burst > 0 || S.picked >= 0 || brk.some(v => v > 0);
+    whole.instanceMatrix.needsUpdate = pieces.instanceMatrix.needsUpdate = who.needsUpdate = whoP.needsUpdate = true; pieces.visible = S.burst > 0 || brk.some(v => v > 0);
     const spin = S.turn ?? 0; group.rotation.set(0, -.62 + spin + Math.sin(now * .16) * .16 * (1 - a * .4) + P.x * .30, 0); group.position.set(S.tall ? 0 : lerp(0, 0, a), 0, 0);
     const c = S.camera, el = lerp(.46, .40, a) - P.y * .10, r = (S.tall ? lerp(23.5, 29, a) : lerp(13.2, 19.4, a)) * (1 - S.burst * .30); c.position.set(0, Math.sin(el) * r, Math.cos(el) * r); c.lookAt(0, S.tall ? lerp(-2.2, -2.8, a) : 0, 0); if (!S.tall) c.setViewOffset(E.W, E.H, -E.W * .17, 0, E.W, E.H); else c.clearViewOffset(); c.updateProjectionMatrix();
   };

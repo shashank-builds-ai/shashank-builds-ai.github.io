@@ -228,6 +228,15 @@ def test_the_dashboards_show_what_the_project_claims():
     assert abs(hnsw["recall"] - .955) < .01
 
 
+def test_a_picked_skill_is_highlighted_in_colours_you_can_read():
+    css = (ROOT / "web" / "css" / "site.css").read_text(encoding="utf-8")
+    pens = re.findall(r"--pen:(#[0-9a-f]{6});--on:(#[0-9a-f]{6})", css)
+    assert len(pens) == 3                                                 # one for each layer of the cube
+    assert all(tokens.contrast(pen, on) >= 4.5 for pen, on in pens)
+    cube = (ROOT / "web" / "js" / "cube.js").read_text(encoding="utf-8")
+    assert [pen.upper() for pen, _ in pens] == re.findall(r"(?:BLUE|AMBER|GREEN) = \['(#[0-9A-F]{6})'", cube)   # and it is the block's own colour
+
+
 def test_the_cube_has_one_block_per_skill():
     names = re.findall(r"^    \['([^']+)', '[^']+', k => ", (ROOT / "web" / "js" / "cube.js").read_text(encoding="utf-8"), re.M)
     known = [s for _, group in SKILLS for s in group]
